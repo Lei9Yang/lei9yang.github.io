@@ -1,0 +1,46 @@
+---
+import {getCollection, type CollectionEntry} from 'astro:content';
+import { languages, pathOf, base, slugOf, type Lang } from '../data/site';
+import Layout from '../layouts/Page.astro';
+import Home from '../components/Home.astro';
+import Archive from '../components/Archive.astro';
+import Article from '../components/Article.astro';
+
+interface Props {
+  lang: Lang;
+  section: 'article'|'archive'|'home';
+  notes: CollectionEntry<'notes'>[];
+  article?: CollectionEntry<'notes'>;
+  alternate: string;
+}
+
+export async function getStaticPaths() {
+  const all = await getCollection('notes', note => !note.data.draft);
+  return languages.flatMap(lang => {
+    const other = lang === 'zh' ? 'en' : 'zh';
+    const notes = all.filter(note => note.id.startsWith(lang + '/'))
+      .sort((a,b) => a.data.order - b.data.order || b.data.date.localeCompare(a.data.date));
+    const route = (url:string, extra: Partial<Props>) => ({
+      params: {page: url.replace(/^\/|\/$/g,'') || undefined},
+      props: {lang, notes, ...extra}
+    });
+    return [
+      route(base(lang), {section:'home', alternate:base(other)}),
+      route(pathOf(lang), {section:'archive', alternate:pathOf(other)}),
+      ...notes.map(article => {
+        const slug = slugOf(article.id);
+        const hasOther = all.some(entry => entry.id === other + '/' + slug);
+        return route(pathOf(lang, slug), {section:'article', article,
+          alternate: pathOf(other, hasOther ? slug : undefined)});
+      })
+    ];
+  });
+}
+const {lang,section,article,alternate,notes} = Astro.props;
+const title = article?.data.title ?? (section === 'archive' ? (lang === 'zh' ? '全部手记' : 'All notes') : undefined);
+---
+<Layout {lang} {section} {alternate} {title} description={article?.data.summary}>
+  {section === 'home' && <Home {lang} {notes} />}
+  {section === 'archive' && <Archive {lang} {notes} />}
+  {article && <Article {lang} {notes} {article} />}
+</Layout>

@@ -1,0 +1,39 @@
+.reading{max-width:740px;margin:auto;padding:39px 0 0}
+.reading header{padding:48px 0 30px;border-bottom:1px solid var(--line);margin-bottom:32px}
+.reading h1{font:650 clamp(34px,4vw,48px)/1.37 var(--serif);margin:13px 0 18px;letter-spacing:-.017em;text-wrap:balance}
+.reading h1 .clause{display:inline-block;max-width:100%}
+:lang(en) .reading h1{font-size:clamp(40px,5vw,59px);font-weight:500;line-height:1.1;letter-spacing:-.035em;margin-top:24px}
+.by,.by a{display:flex;align-items:center}
+.by{gap:23px;font:13px var(--mono);color:var(--muted)}
+.by a{gap:6px;color:var(--accent)}
+.prose{font-size:17px;line-height:1.97;overflow-wrap:anywhere;letter-spacing:.01em}
+:lang(en) .prose{font-size:18px;line-height:1.78;letter-spacing:0}
+.prose p{margin:1.15em 0}
+.prose h2{margin:1.7em 0 .6em;font:650 28px/1.42 var(--serif)}
+:lang(en) .prose h2{font-size:33px;letter-spacing:-.03em;font-weight:530}
+.prose a{color:var(--accent);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--rule)}
+.prose code{font:400 .86em/1.65 var(--mono);background:var(--soft);padding:2px 4px;border-radius:3px}
+.prose pre{background:var(--soft);overflow:auto;border-left:2px solid var(--accent);padding:20px;font-size:16px;line-height:1.6}
+.prose pre code{padding:0}
+.prose table{width:100%;border-collapse:collapse;font-size:.93em;margin:22px 0;font-variant-numeric:tabular-nums}
+.prose th,.prose td{padding:.63em .7em;border-bottom:1px solid var(--line);text-align:left}
+.prose th{background:var(--soft);font-weight:550}
+.prose [align=right]{text-align:right}
+.prose img{max-width:100%;height:auto}
+.prose ul{padding-left:1.25em;list-style:disc}
+.next{display:grid;align-items:center;grid-template-columns:1fr auto;gap:12px;margin-top:60px;padding-top:24px;border-top:1px solid var(--rule)}
+.next span{grid-column:1/-1;color:var(--muted);font-size:14px}
+.next strong{font:600 23px/1.5 var(--serif)}
+@media(max-width:600px){
+  .reading{padding-top:18px}
+  .reading header{padding:24px 0 21px;margin-bottom:22px}
+  .reading h1{font-size:31px}
+  :lang(en) .reading h1{font-size:37px}
+  .prose,:lang(en) .prose{font-size:16px}
+  .prose h2{font-size:24px}
+  .prose table{font-size:14px}
+  .prose pre{font-size:14px;padding:14px}
+  .prose td,.prose th{padding:9px 5px}
+  .next{margin-top:36px}
+  .next strong{font-size:20px}
+}

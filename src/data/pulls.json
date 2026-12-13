@@ -1,0 +1,55 @@
+{
+  "asOf": "2026-12-13",
+  "pulls": [
+    {
+      "repo": "vllm-project/vllm",
+      "number": 73852,
+      "status": "open",
+      "title": {
+        "zh": "为 Skywork-R1V 增加 GPU 图像归一化",
+        "en": "Normalize Skywork-R1V image tiles on the GPU"
+      },
+      "group": "vision"
+    },
+    {
+      "repo": "vllm-project/vllm",
+      "number": 73383,
+      "status": "open",
+      "title": {
+        "zh": "为 Step-VL 系列接入 GPU 图像归一化",
+        "en": "Enable GPU image normalization across the Step-VL family"
+      },
+      "group": "vision"
+    },
+    {
+      "repo": "vllm-project/vllm",
+      "number": 73308,
+      "status": "open",
+      "title": {
+        "zh": "将 ERNIE-4.5-VL 的图像与视频归一化移至 GPU",
+        "en": "Move ERNIE-4.5-VL image and video normalization to the GPU"
+      },
+      "group": "vision"
+    },
+    {
+      "repo": "sgl-project/sglang",
+      "number": 57040,
+      "status": "open",
+      "title": {
+        "zh": "处理 CUDA 算子空批次，检查 16 字节指针对齐",
+        "en": "Guard CUDA kernels against empty batches and misaligned pointers"
+      },
+      "group": "kernel"
+    },
+    {
+      "repo": "vllm-project/vllm",
+      "number": 72674,
+      "status": "open",
+      "title": {
+        "zh": "修正 Embeddings 接口对单个多轮对话的误判",
+        "en": "Preserve a single multi-turn chat in the embeddings API"
+      },
+      "group": "serving"
+    }
+  ]
+}

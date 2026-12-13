@@ -1,0 +1,178 @@
+---
+interface Props {
+  lang: 'zh' | 'en';
+}
+
+const zh = Astro.props.lang === 'zh';
+const title = zh ? '选择连续视图' : 'Contiguous view';
+const views = [
+  { start: 0, slice: 'buf[:16]', result: zh ? '首地址已对齐' : 'Aligned start' },
+  { start: 1, slice: 'buf[1:]', result: zh ? '首地址未对齐' : 'Misaligned start' },
+];
+---
+
+<figure class="alignment" data-start="1" aria-label={zh ? 'FP16 切片的地址对齐示意' : 'FP16 slice alignment example'}>
+  <div class="align-tools">
+    <span>{title}</span>
+    <div class="align-pick" role="group" aria-label={title}>
+      {views.map(({ start, slice }) => (
+        <button type="button" data-pick={start} aria-pressed={start === 1 ? 'true' : 'false'}>{slice}</button>
+      ))}
+    </div>
+  </div>
+  <div class="align-drawing" aria-hidden="true">
+    <div class="align-memory">
+      {Array.from({ length: 17 }, (_, index) => (
+        <span class="align-cell">
+          {index % 8 === 0 && <span class="align-tick">+{2 * index} B</span>}
+          {index}
+        </span>
+      ))}
+      <div class="align-brace">
+        <span>{zh ? '16 个元素 × 2 字节' : '16 elements × 2 bytes'}</span>
+      </div>
+    </div>
+  </div>
+  <div aria-live="polite" aria-atomic="true">
+    {views.map(({ start, result }) => (
+      <div class="align-result" data-result={start} hidden={start !== 1}>
+        <span>{result}</span>
+        <span class="align-formula">data_ptr() % 16 = <b>{(start * 2) % 16}</b></span>
+      </div>
+    ))}
+  </div>
+  <script is:inline>
+    (() => {
+      const figure = document.currentScript.closest('.alignment');
+      const buttons = figure.querySelectorAll('[data-pick]');
+      const results = figure.querySelectorAll('[data-result]');
+      buttons.forEach(button => button.addEventListener('click', () => {
+        const start = button.dataset.pick;
+        figure.dataset.start = start;
+        buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+        results.forEach(result => { result.hidden = result.dataset.result !== start; });
+      }));
+    })();
+  </script>
+  <figcaption>
+    {zh
+      ? '示意计算，假设 buf 的首地址按 16 字节对齐。每格为一个 FP16 元素，占 2 字节。'
+      : 'Assume buf starts on a 16-byte boundary. Each cell holds one FP16 element (2 bytes).'}
+  </figcaption>
+</figure>
+
+<style>
+  .alignment {
+    container-type: inline-size;
+    margin: 2rem 0;
+    border-block: 1px solid var(--ink);
+    font: 400 .94rem/1.55 var(--serif);
+    color: var(--ink);
+  }
+  .align-tools, .align-result {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .4rem .75rem;
+    flex-wrap: wrap;
+  }
+  .align-tools { padding-block: .7rem; font-weight: 600; }
+  .align-pick { display: inline-flex; border: 1px solid var(--line); }
+  .align-pick button {
+    min-height: 2.1rem;
+    padding: .4rem .8rem;
+    font: 400 .82rem/1 var(--mono);
+    color: var(--muted);
+  }
+  .align-pick button:hover { color: var(--accent); }
+  .align-pick button[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+  .align-pick button:focus-visible { z-index: 1; outline-offset: 2px; }
+  .align-drawing {
+    background: var(--soft);
+    border-block: 1px solid var(--line);
+    padding: 3.65rem 5% 3.15rem;
+  }
+  .align-memory { display: grid; grid-template-columns: repeat(17, minmax(0, 1fr)); position: relative; }
+  .align-cell {
+    display: grid;
+    place-items: center;
+    position: relative;
+    height: clamp(1.95rem, 5.8cqi, 2.7rem);
+    border: 1px solid var(--soft);
+    font: 400 clamp(.69rem, 2.15cqi, .86rem)/1 var(--mono);
+    background: color-mix(in srgb, var(--accent) 18%, var(--paper));
+  }
+  .alignment[data-start='0'] .align-cell:first-child,
+  .alignment[data-start='1'] .align-cell:nth-child(2) {
+    background: var(--accent);
+    color: var(--paper);
+  }
+  .alignment[data-start='0'] .align-cell:nth-child(17),
+  .alignment[data-start='1'] .align-cell:first-child {
+    background: transparent;
+    color: var(--muted);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .align-tick {
+    position: absolute;
+    left: -1px;
+    bottom: 100%;
+    padding-bottom: 1rem;
+    font: 400 .75rem/1 var(--mono);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .align-tick::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: .7rem;
+    border-left: 1px solid var(--ink);
+  }
+  .align-cell:nth-child(17) .align-tick { left: auto; right: calc(100% + 1px); }
+  .align-cell:nth-child(17) .align-tick::after { left: 100%; }
+  .align-brace {
+    position: absolute;
+    top: calc(100% + .32rem);
+    left: 0;
+    width: calc(100% * 16 / 17);
+    text-align: center;
+    border: 1px solid var(--accent);
+    border-top: 0;
+    height: .5rem;
+  }
+  .align-brace span {
+    position: relative;
+    display: inline-block;
+    padding: 0 .55rem;
+    background: var(--soft);
+    color: var(--accent);
+    vertical-align: top;
+    font: 500 .78rem/1.25 var(--sans);
+  }
+  .alignment[data-start='1'] .align-brace { transform: translateX(6.25%); }
+  @media (prefers-reduced-motion: no-preference) {
+    .align-brace { transition: transform .2s ease-out; }
+    .align-cell { transition: background-color .2s ease-out, color .2s ease-out; }
+  }
+  .align-result { padding: .8rem 0 .4rem; }
+  .align-formula { font: 400 .88rem/1.4 var(--mono); }
+  .align-formula b { font-weight: 500; color: var(--accent); }
+  .alignment figcaption {
+    margin: 0;
+    padding-bottom: .85rem;
+    font: 400 .79rem/1.5 var(--sans);
+    color: var(--muted);
+  }
+  @container (max-width: 430px) {
+    .align-drawing { padding-inline: 2%; }
+    .align-pick button { padding-inline: .52rem; }
+    .align-tools, .align-result { font-size: .87rem; }
+    .align-formula { font-size: .8rem; }
+    .align-cell { letter-spacing: -.04em; }
+  }
+  @media (pointer: coarse) {
+    .align-pick button { min-height: 44px; }
+  }
+</style>

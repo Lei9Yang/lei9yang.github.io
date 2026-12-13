@@ -1,0 +1,184 @@
+---
+interface Props {
+  lang: 'zh' | 'en';
+}
+
+const zh = Astro.props.lang === 'zh';
+const label = zh ? '图像归一化位置' : 'Normalize pixels on';
+const paths = [
+  {
+    device: 'CPU',
+    from: zh ? '归一化' : 'Normalize',
+    to: zh ? '视觉编码' : 'Encode',
+    type: 'BF16',
+    size: zh ? '2 字节 / 元素' : '2 bytes / element',
+  },
+  {
+    device: 'GPU',
+    from: zh ? '原始像素' : 'Raw pixels',
+    to: zh ? '归一化后编码' : 'Normalize, then encode',
+    type: 'uint8',
+    size: zh ? '1 字节 / 元素' : '1 byte / element',
+  },
+];
+---
+
+<figure class="norm-study" aria-label={zh ? 'Skywork-R1V-38B 图像传输对比' : 'Skywork-R1V-38B image transfer comparison'}>
+  <div class="norm-tools">
+    <span>{label}</span>
+    <div class="norm-selector" role="group" aria-label={label}>
+      {paths.map(({ device }) => (
+        <button type="button" data-choose={device} aria-pressed={device === 'GPU' ? 'true' : 'false'}>{device}</button>
+      ))}
+    </div>
+  </div>
+  <div aria-live="polite" aria-atomic="true">
+    {paths.map(({ device, from, to, type, size }) => (
+      <div class="norm-route" data-path={device} hidden={device !== 'GPU'}>
+        <div class="norm-node">
+          <span class="norm-id">CPU</span>
+          <span>{from}</span>
+        </div>
+        <div class="norm-link">
+          <span class="norm-id">{type}</span>
+          <div class="norm-stream" aria-hidden="true">
+            <span class="norm-byte"></span>
+            {device === 'CPU' && <span class="norm-byte"></span>}
+          </div>
+          <span>{size}</span>
+        </div>
+        <div class="norm-node">
+          <span class="norm-id">GPU</span>
+          <span>{to}</span>
+        </div>
+      </div>
+    ))}
+  </div>
+  <div class="norm-result">
+    <span>{zh ? '两条路径的困惑度一致' : 'Same perplexity on both paths'}</span>
+    <span class="norm-value">PPL 9.58545399</span>
+  </div>
+  <script is:inline>
+    (() => {
+      const figure = document.currentScript.closest('.norm-study');
+      const choices = figure.querySelectorAll('[data-choose]');
+      const paths = figure.querySelectorAll('[data-path]');
+      choices.forEach(button => button.addEventListener('click', () => {
+        choices.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+        paths.forEach(path => { path.hidden = path.dataset.path !== button.dataset.choose; });
+      }));
+    })();
+  </script>
+  <figcaption>
+    <a href="https://github.com/vllm-project/vllm/pull/73852" target="_blank" rel="noopener noreferrer">
+      {zh ? 'PR #73852 实测' : 'Measurements in PR #73852'} <span aria-hidden="true">↗</span>
+    </a>
+    <span>{zh ? '60 个样本 · 8,580 个计分 token' : '60 samples · 8,580 scored tokens'}</span>
+  </figcaption>
+</figure>
+
+<style>
+  .norm-study {
+    container-type: inline-size;
+    margin: 2rem 0;
+    border-block: 1px solid var(--ink);
+    font: 400 0.94rem/1.55 var(--serif);
+    text-align: left;
+    color: var(--ink);
+  }
+  .norm-tools, .norm-result, .norm-study figcaption {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem 1rem;
+  }
+  .norm-tools { padding: .7rem 0; font-weight: 600; }
+  .norm-selector {
+    display: inline-flex;
+    border: 1px solid var(--line);
+  }
+  .norm-selector button {
+    min-width: 3.6rem;
+    min-height: 2.1rem;
+    padding: .4rem .8rem;
+    border: none;
+    border-radius: 0;
+    background: none;
+    font: 500 .8rem/1 var(--mono);
+    letter-spacing: .045em;
+    cursor: pointer;
+    color: var(--muted);
+  }
+  .norm-selector button:hover { color: var(--accent); }
+  .norm-selector button[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .norm-selector button:focus-visible { z-index: 1; outline: 2px solid var(--accent); outline-offset: 2px; }
+  .norm-route:not([hidden]) {
+    display: grid;
+    grid-template-columns: 1fr 1.6fr 1fr;
+    align-items: center;
+    gap: .45rem;
+    min-height: 9.5rem;
+    padding: 1rem 2.5%;
+    box-sizing: border-box;
+    border-block: 1px solid var(--line);
+    background: var(--soft);
+    text-align: center;
+  }
+  .norm-node, .norm-link {
+    display: grid;
+    gap: .5rem;
+    line-height: 1.45;
+    text-wrap: balance;
+  }
+  .norm-id, .norm-value { font: 500 .92rem/1.35 var(--mono); }
+  .norm-link { font: 400 .82rem/1.45 var(--sans); color: var(--muted); }
+  .norm-link .norm-id, .norm-value { color: var(--accent); }
+  .norm-stream {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .22rem;
+    isolation: isolate;
+  }
+  .norm-stream::before, .norm-stream::after { content: ""; position: absolute; z-index: -1; }
+  .norm-stream::before { width: 100%; height: 1px; background: var(--muted); }
+  .norm-stream::after {
+    right: 1px;
+    width: .42rem;
+    height: .42rem;
+    border-block-start: 1px solid var(--muted);
+    border-inline-end: 1px solid var(--muted);
+    transform: rotate(45deg);
+  }
+  /* Each group represents one byte, divided into eight bits. */
+  .norm-byte {
+    width: min(34%, 3.5rem);
+    height: .96rem;
+    background: linear-gradient(90deg, var(--accent) calc(100% - 1px), var(--soft) 0) 0 0 / 12.5% 100%;
+    box-shadow: 0 0 0 2px var(--soft);
+  }
+  .norm-result { padding: .8rem 0 .4rem; }
+  .norm-study figcaption {
+    padding: 0 0 .85rem;
+    margin: 0;
+    color: var(--muted);
+    font: 400 .79rem/1.5 var(--sans);
+  }
+  .norm-study figcaption a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
+  .norm-study figcaption a:hover { color: var(--accent); }
+  @container (max-width: 430px) {
+    .norm-selector button { min-width: 2.85rem; padding-inline: .5rem; }
+    .norm-route:not([hidden]) { gap: .2rem; padding-inline: 1%; min-height: 8.6rem; }
+    .norm-node { font-size: .8rem; }
+    .norm-link { font-size: .74rem; }
+    .norm-result, .norm-study figcaption { row-gap: .2rem; }
+  }
+  @media (pointer: coarse) {
+    .norm-selector button { min-height: 44px; }
+  }
+</style>

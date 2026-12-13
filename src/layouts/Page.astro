@@ -1,0 +1,115 @@
+---
+import {profile, nav, base, type Lang} from '../data/site';
+import Icon from '../components/Icon.astro';
+import '../styles/base.css';
+interface Props {
+  lang:Lang;
+  section:string;
+  alternate:string;
+  title?:string;
+  description?:string;
+}
+const {lang, section, title, description, alternate} = Astro.props;
+const zh = lang==='zh';
+const isHome = section === 'home';
+const home = base(lang);
+const pageTitle = title ? title + ' · ' + profile.name : profile.name + ' — ' + profile.masthead;
+const summary = description ?? profile.intro[lang] + ' ' + profile.focus[lang];
+const toggleText = zh ? '切换明暗主题' : 'Switch color theme';
+const label = (id:string) => id === 'home' ? (isHome ? '#home' : home) :
+    id === 'notes' && !isHome ? home + 'notes/' : (isHome ? '#' : home+'#') + id;
+---
+<!doctype html>
+<html lang={zh ? 'zh-CN' : 'en'} data-page={section}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={summary} />
+    <meta name="author" content={profile.name} />
+    <meta name="color-scheme" content="light dark" />
+    <meta property="og:type" content={section === 'article' ? 'article' : 'website'} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={summary} />
+    <title>{pageTitle}</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>
+      (() => {
+        let pref;
+        try { pref = localStorage.getItem("inference.color"); } catch {}
+        document.documentElement.dataset.theme = pref || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      })();
+    </script>
+  </head>
+  <body id="home">
+    <a href="#main" class="skip">{zh?'跳至正文':'Skip to content'}</a>
+    <header class="mast">
+      <div class="wrap mast-inner">
+        <a class="wordmark" href={isHome?'#home':home} aria-label={profile.masthead}>
+          <svg viewBox="0 0 36 36" width="32" height="32" fill="currentColor" aria-hidden="true"><path d="M18 1 35 10 18 19 1 10Z M1 14l17 9 17-9v4.5l-17 9-17-9Z M1 22l17 9 17-9v4.5l-17 9-17-9Z"/></svg>
+          <span>Inference <em>Notes</em></span>
+        </a>
+        <nav id="nav" aria-label={zh?'主导航':'Main navigation'}>
+          {nav.map(item => <a href={label(item.id)} data-section={item.id} aria-current={(isHome ? item.id==='home' : item.id==='notes')?'page':undefined}>{item[lang]}</a>)}
+        </nav>
+        <div class="tools">
+          <a id="language" href={alternate} aria-label={zh?'Read in English':'Read in Chinese'} hreflang={zh?'en':'zh-CN'}>{zh?'EN':'ZH'}</a>
+          <button id="theme" aria-label={toggleText} title={toggleText}><Icon name="sun" size={19}/><Icon name="moon" size={19}/></button>
+          <button id="menu" aria-controls="nav" aria-expanded="false" aria-label={zh?'导航菜单':'Navigation menu'}><Icon name="menu" size={22}/><Icon name="close" size={22}/></button>
+        </div>
+      </div>
+    </header>
+    <main id="main" class="wrap"><slot /></main>
+    <footer class="wrap footer">
+      <span>© {new Date().getFullYear()} {profile.name}</span>
+      <a href={'mailto:'+profile.email} class="foot-email">{profile.email}</a>
+      <a href="#home">{zh?'回到顶部':'Back to top'} <Icon name="up" size={15}/></a>
+    </footer>
+    <script is:inline>
+      (() => {
+        const root=document.documentElement;
+        const home=root.dataset.page==='home';
+        const theme=document.querySelector('#theme');
+        function syncTheme(){theme.setAttribute('aria-pressed',String(root.dataset.theme==='dark'))}
+        syncTheme();
+        theme.addEventListener('click',()=>{
+          const next=root.dataset.theme==='dark'?'light':'dark';
+          root.dataset.theme=next;
+          syncTheme();
+          try{localStorage.setItem('inference.color',next)} catch {}
+        });
+        const menu=document.querySelector('#menu'), nav=document.querySelector('#nav');
+        function setMenu(open){
+          nav.classList.toggle('expanded',open);
+          menu.setAttribute('aria-expanded',String(open));
+        }
+        menu.addEventListener('click',()=>setMenu(!nav.classList.contains('expanded')));
+        document.addEventListener('click',e=>{if(!menu.contains(e.target))setMenu(false)});
+        document.addEventListener('keydown',e=>{
+          if(e.key==='Escape' && nav.classList.contains('expanded')){setMenu(false);menu.focus()}
+        });
+        if(!home) return;
+        const links=[...nav.querySelectorAll('a')];
+        const lang=document.querySelector('#language'), alt=lang.getAttribute('href');
+        function active(){
+          let id='home';
+          for(const el of links){
+            const section=document.getElementById(el.dataset.section);
+            if(section && section.getBoundingClientRect().top < 140) id=el.dataset.section;
+          }
+          if(innerHeight + scrollY > document.body.scrollHeight-6) {
+            const openSource = document.getElementById('open-source');
+            id = location.hash === '#open-source' && openSource?.getBoundingClientRect().top >= 90 ? 'open-source' : 'about';
+          }
+          for(const el of links){
+            if(el.dataset.section===id) el.setAttribute('aria-current','location');
+            else el.removeAttribute('aria-current');
+          }
+          lang.setAttribute('href',alt+(id==='home'?'':'#'+id));
+        }
+        active();
+        window.addEventListener('scroll',active,{passive:true});
+        window.addEventListener('hashchange',active);
+      })();
+    </script>
+  </body>
+</html>

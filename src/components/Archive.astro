@@ -1,0 +1,42 @@
+---
+import type {CollectionEntry} from 'astro:content';
+import {base,type Lang} from '../data/site';
+import NoteList from './NoteList.astro';
+import Icon from './Icon.astro';
+interface Props {lang: Lang; notes:CollectionEntry<'notes'>[]}
+const {lang,notes} = Astro.props;
+const zh = lang==='zh';
+const categories = [...new Set(notes.map(note=>note.data.category))];
+const placeholder=zh?'搜索标题、项目或摘要':'Search notes';
+---
+<section class="archive">
+  <a class="back" href={base(lang)+'#notes'}><Icon name="left" size={16}/>{zh?'返回首页':'Back home'}</a>
+  <h1>{zh?'推理系统手记':'Inference notes'}</h1>
+  <div class="filters">
+    <div class="categories" role="group" aria-label={zh?'按主题筛选':'Filter by topic'}>
+      {['',...categories].map(c => <button data-filter={c} aria-pressed={c===''?'true':'false'}>{c || (zh?'全部':'All')}</button>)}
+    </div>
+    <label class="search-box"><Icon name="search" size={18}/><input type="search" aria-label={placeholder} placeholder={placeholder}/></label>
+  </div>
+  <NoteList {lang} notes={[...notes].sort((a,b)=>b.data.date.localeCompare(a.data.date))}/>
+  <p class="no-results" role="status" hidden>{zh?'没有符合条件的手记。':'No matching notes.'} <button type="button">{zh?'清除筛选':'Reset filters'}</button></p>
+</section>
+<script is:inline>
+  (() => {
+    const search = document.querySelector('.search-box input');
+    const filters = [...document.querySelectorAll('[data-filter]')];
+    const rows = [...document.querySelectorAll('.notelist li')];
+    const empty = document.querySelector('.no-results');
+    let category='';
+    function update() {
+      const query = search.value.trim().toLowerCase();
+      for(const node of filters) node.setAttribute('aria-pressed',String(node.dataset.filter===category));
+      for(const row of rows) row.hidden=!!((category && row.dataset.category!==category) || !row.textContent.toLowerCase().includes(query));
+      empty.hidden=rows.some(row=>!row.hidden);
+    }
+    filters.forEach(b=>b.addEventListener('click',()=>{category=b.dataset.filter;update()}));
+    search.addEventListener('input',update);
+    empty.querySelector('button').addEventListener('click',()=>{search.value='';category='';update();search.focus()});
+    update();
+  })();
+</script>

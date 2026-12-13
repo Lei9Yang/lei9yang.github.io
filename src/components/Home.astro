@@ -1,0 +1,95 @@
+---
+import type {CollectionEntry} from 'astro:content';
+import {profile, pathOf, formatDate, projectName, type Lang} from '../data/site';
+import Icon from './Icon.astro';
+import NoteList from './NoteList.astro';
+import prs from '../data/pulls.json';
+import '../styles/home.css';
+interface Props {lang:Lang; notes:CollectionEntry<'notes'>[]}
+const {lang,notes}=Astro.props;
+const zh=lang==='zh';
+const copy=zh?'复制邮箱地址':'Copy email address';
+---
+<section class="intro" aria-labelledby="byline">
+  <div class="bio">
+    <p class="kicker"><span></span>{profile.field}</p>
+    <h1 id="byline">{profile.name}<em>.</em></h1>
+    <div class="lede">
+      <p>{profile.intro[lang]}</p>
+      <p>{profile.focus[lang]}</p>
+    </div>
+    <div class="contacts">
+      <a class="gh" href={profile.github} target="_blank" rel="noopener noreferrer"><Icon name="github" size={20}/>GitHub<Icon name="upRight" size={14}/></a>
+      <div class="mail-group">
+        <a class="mail" href={'mailto:'+profile.email}><Icon name="mail" size={19}/>{profile.email}</a>
+        <button class="copy" data-email={profile.email} title={copy} aria-label={copy}>
+          <Icon name="copy" size={16}/><Icon name="check" size={16}/>
+        </button>
+        <span class="copy-feedback" role="status"></span>
+      </div>
+    </div>
+  </div>
+  <figure class="portrait">
+    <div class="picture">
+      <div class="portrait-crop">
+        <img src={profile.photo} alt={zh?profile.name+' 的河畔照片':profile.name+' by the river'} width="512" height="512" fetchpriority="high"/>
+      </div>
+    </div>
+  </figure>
+</section>
+
+<section id="notes" class="band" aria-labelledby="notes-heading">
+  <div class="section-top">
+    <h2 id="notes-heading">{zh?'推理系统手记':'Inference notes'}</h2>
+    <a class="more" href={pathOf(lang)}>{zh?'全部手记':'All notes'}<Icon name="right" size={17}/></a>
+  </div>
+  <NoteList {lang} notes={notes.slice(0,3)} />
+</section>
+
+<section id="open-source" class="band" aria-labelledby="oss-heading">
+  <div class="section-top">
+    <h2 id="oss-heading">{zh?'开源贡献':'Open source'}</h2>
+    <span class="asof">{zh?'状态更新于':'As of'} {formatDate(prs.asOf)}</span>
+  </div>
+  <div class="pulls">
+    {prs.pulls.map(pr => (
+      <a class="pull" href={'https://github.com/'+pr.repo+'/pull/'+pr.number} target="_blank" rel="noopener noreferrer">
+        <span class="repo">{projectName(pr.repo)} <small>#{pr.number}</small></span>
+        <span class="change">{pr.title[lang]}</span>
+        <span data-status={pr.status}><Icon name="pr" size={15}/>{pr.status}</span><Icon name="upRight" size={17}/>
+      </a>
+    ))}
+  </div>
+</section>
+
+<section id="about" class="band" aria-labelledby="exp-heading">
+  <div class="section-top"><h2 id="exp-heading">{zh?'当前经历':'Experience'}</h2></div>
+  <ul class="experience">
+    {profile.roles.map(role=><li><h3>{role.name[lang]}</h3><p>{role.role[lang]}</p></li>)}
+  </ul>
+</section>
+
+<script is:inline>
+  (() => {
+    const copy=document.querySelector('.copy');
+    const feedback=document.querySelector('.copy-feedback');
+    let timer;
+    copy.addEventListener('click',async()=>{
+      const zh=document.documentElement.lang.startsWith('zh');
+      try {
+        await navigator.clipboard.writeText(copy.dataset.email);
+        copy.classList.add('copied');
+        feedback.textContent=zh?'已复制':'Copied';
+      } catch {
+        const selection=getSelection();
+        const range=document.createRange();
+        range.selectNodeContents(document.querySelector('.mail'));
+        selection.removeAllRanges();
+        selection.addRange(range);
+        feedback.textContent=zh?'已选中，请手动复制':'Selected. Copy to clipboard.';
+      }
+      clearTimeout(timer);
+      timer=setTimeout(()=>{copy.classList.remove('copied');feedback.textContent=''},2400);
+    });
+  })();
+</script>

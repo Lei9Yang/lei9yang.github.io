@@ -1,0 +1,46 @@
+---
+interface Props {name:string}
+const {name}=Astro.props;
+const grid = Array.from({length:7},(_,i)=>(i+1)*8);
+const lanes=Array.from({length:12},(_,i)=>i);
+---
+<svg class="study-print" viewBox="0 0 158 96" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true">
+  {name==='memory' ? (
+    <g transform="translate(2 0)">
+      <g stroke-dasharray="2 3" opacity=".48"><path d="M6 59L110 7M40 87l110-55M19 81v-35M115 34V8"/></g>
+      <g transform="matrix(1 -.5 1 .5 12 55)">
+        <path d="M0 0h96v27H0z" class="sheet"/>
+        {lanes.map(i=><path d={'M'+(i*8)+' 0v27'} />)}
+        <path d="M0 0h32v27H0z" class="paint"/>
+        {[8,16,24].map(i=><path d={'M'+i+' 0v27'} stroke="var(--paper)" stroke-width=".85" />)}
+      </g>
+      <path d="M12 55v14l27 13.5v-14z" class="shade"/>
+      <g transform="matrix(1 -.5 0 1 39 68.5)">
+        <path d="M0 0h96v14H0z" class="sheet"/>
+        {lanes.map(i=><path d={'M'+(i*8)+' 0v14'} />)}
+        <path d="M0 0h32v14H0z" class="blush"/>
+        {[8,16,24].map(i=><path d={'M'+i+' 0v14'} stroke="var(--accent)" />)}
+      </g>
+      <path d="M9 49 42 32.5m-36 14 6 5m27-22 6 5M44 32v20" stroke="var(--accent)"/>
+    </g>
+  ) : name==='pixels' ? (
+    <g>
+      {[0,1,2].map(n=><g transform={'matrix(.86 -.42 .86 .42 24 '+(65-17*n)+')'}>
+        <path d="M0 0h64v64H0z" class="sheet"/>
+        {n===2 && [[0,3],[1,4],[2,5],[3,4],[3,5],[4,3],[5,2],[5,3],[5,4],[6,3],[6,4],[6,5],[7,6]].map(([x,y])=>
+          <rect x={x*8} y={y*8} width="8" height="8" class="paint"/>)}
+        {grid.map(n=><path d={'M'+n+' 0v64M0 '+n+'h64'} opacity=".56" stroke-width=".8"/>)}
+      </g>)}
+      <path d="M18 30v34m122 0V30" stroke-dasharray="2 3" stroke="var(--accent)"/>
+    </g>
+  ) : (
+    <g>
+      {[0,1,2].map(n=><g transform={'translate(16 '+(13+n*25)+')'}>
+        <path d="M0 0h43v17H0z" class="sheet"/>
+        <path d={'M5 6h'+(23+n*4)+'M5 11h'+(30-n*5)} stroke-width="1.3"/>
+      </g>)}
+      <path d="M59 21.5h7c14 0 9 25 24 25m-31 25h7c14 0 9-25 24-25M59 46.5h42M96 42l5 4.5-5 4.5"/>
+      {[0,1,2,3,4].map(i=><rect x={111+6*i} y={32-3*(i%3)} width="6" height={30+6*(i%3)} class={i===2?'paint':'blush'}/>)}
+    </g>
+  )}
+</svg>
