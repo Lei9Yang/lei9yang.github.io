@@ -1,0 +1,107 @@
+/* Longer experimental notes share the site's typography and paper palette. */
+.reading.experiment{max-width:var(--wide)}
+.experiment header{
+  display:grid; grid-template-columns:minmax(0,1fr) 32%;
+  gap:5%; align-items:center; padding:24px 0 32px; margin-bottom:42px
+}
+.experiment header img{width:100%;height:auto}
+.experiment .by{flex-wrap:wrap;gap:12px 25px}
+.experiment .by a{font:500 14px var(--sans)}
+.experiment-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,740px);gap:6%}
+.experiment .next{max-width:740px;margin-left:auto}
+.experiment summary{font-size:14px;line-height:1.6;color:var(--muted);cursor:pointer}
+.experiment summary:hover,.experiment summary:focus-visible{color:var(--accent)}
+.contents{align-self:start;position:sticky;top:110px;max-height:calc(100vh - 130px);overflow:auto}
+.contents summary{font:500 13px/1.6 var(--mono);letter-spacing:.09em;text-transform:uppercase;list-style:none}
+.contents summary::-webkit-details-marker{display:none}
+.contents summary:after{content:'+';margin-left:10px}
+.contents[open] summary:after{content:'−'}
+.contents nav{margin-top:14px}
+.contents a{
+  display:grid;grid-template-columns:20px 1fr;gap:8px;align-items:baseline;
+  padding:7px 6px 7px 0;font-size:14px;line-height:1.5;color:var(--muted);text-wrap:pretty
+}
+.contents a span{font:12px var(--mono)}
+.contents a .icon{align-self:center}
+.contents a:is(:hover,[aria-current]){color:var(--accent)}
+.contents a:focus-visible{outline-offset:-1px}
+.contents a:last-child{margin-top:10px;border-top:1px solid var(--line);padding-top:15px}
+.experiment .prose>p:first-child{margin-top:0;font-size:1.11em;line-height:1.74;text-wrap:pretty}
+.experiment .prose h2{margin-top:1.5em;text-wrap:pretty}
+.experiment .prose h3{border-top:1px solid var(--line);margin:2.4em 0 .6em;padding-top:1.6em;font:600 21px/1.45 var(--sans)}
+.experiment .prose h3~p{font-size:.9em;color:var(--muted)}
+.experiment .prose ol{padding-left:1.35em}
+.experiment .prose li{margin:.65em 0}
+.experiment .prose li::marker{color:var(--accent);font-family:var(--mono);font-size:.85em}
+.experiment .prose blockquote{margin:8px 0 28px;font-size:.85em;line-height:1.7;color:var(--muted)}
+.experiment .prose blockquote p{margin:0}
+.table-scroll{overflow-x:auto;margin-top:1.4em}
+.table-scroll[data-wide]::before{content:'Scroll for more columns →';display:block;position:sticky;left:0;font:13px var(--sans);color:var(--muted);margin-bottom:.6em}
+.table-scroll[data-wide]:lang(zh)::before{content:'左右滑动查看完整表格 →'}
+.table-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.prose .table-scroll table{margin:0;font-size:14px;line-height:1.55;overflow-wrap:normal}
+.prose .table-scroll td{white-space:nowrap}
+.prose .table-scroll th{min-width:6em}
+.prose .table-scroll th:first-child{min-width:8em}
+.prose .table-scroll tr:hover td{background:color-mix(in srgb,var(--soft) 60%,transparent)}
+.evidence{
+  border:1px solid var(--line);border-radius:10px;padding:24px 26px;margin:26px 0;
+  font:400 15px/1.5 var(--sans);letter-spacing:0
+}
+.evidence figcaption{display:flex;align-items:baseline;gap:12px;font:600 17px/1.45 var(--sans);margin:0 0 18px}
+.evidence figcaption>span{font:400 14px var(--mono);color:var(--accent);flex:none;white-space:nowrap}
+.figure-options{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:10px 0 16px}
+.figure-options button{
+  border:1px solid var(--line);border-radius:5px;background:var(--paper);
+  padding:6px 11px;min-height:34px;font:500 14px/1.4 var(--sans);font-variant-numeric:tabular-nums
+}
+.figure-options button:hover{border-color:var(--accent)}
+.figure-options button[aria-pressed=true]{color:var(--paper);background:var(--ink);border-color:var(--ink)}
+.evidence .figure-note{margin:18px 0 0;color:var(--muted);font-size:13px;line-height:1.65;text-wrap:pretty}
+.fig-data{margin:-12px 0 24px}
+.fig-data summary,#downloads summary{width:fit-content}
+.fig-data .table-scroll{margin-top:12px}
+#downloads{border-top:1px solid var(--rule);margin-top:42px;padding-top:24px}
+#downloads h2{font:600 21px/1.4 var(--sans)}
+#downloads ul{display:flex;gap:10px 24px;flex-wrap:wrap;font:14px var(--mono);margin-top:15px}
+.download-links{display:flex;gap:12px 26px;flex-wrap:wrap;margin:18px 0}
+.download-links a{display:flex;align-items:baseline;gap:7px;font-size:15px;color:var(--accent);text-wrap:balance}
+.download-links svg{align-self:flex-start;margin-top:2px}
+.download-links a:hover{text-decoration:underline;text-underline-offset:4px}
+@media(max-width:1059px){
+  .reading.experiment{max-width:740px}
+  .reading.experiment header{margin:0;padding:16px 0 28px;grid-template-columns:minmax(0,1fr) 28%;gap:2%}
+  :lang(en) .experiment h1{font-size:clamp(36px,5.4vw,47px)}
+  .experiment-body{display:block}
+  .contents{position:static;max-height:none;border-bottom:1px solid var(--line);margin:0 0 28px}
+  .contents summary{padding:13px 0;display:flex;justify-content:space-between}
+  .contents nav{margin:0 0 14px}
+}
+@media(max-width:610px){
+  .reading.experiment header{display:block;padding:18px 0 26px}
+  .experiment header img{display:none}
+  .experiment h1{font-size:clamp(25px,7.4vw,34px)}
+  :lang(en) .experiment h1{font-size:clamp(32px,9.5vw,40px);margin-top:18px}
+  .experiment .by{gap:14px}
+  .experiment .by a{font-size:13px}
+  .experiment .prose h2{font-size:24px}
+  :lang(en) .experiment .prose h2{font-size:28px;line-height:1.25}
+  .prose .table-scroll table{font-size:13px}
+  .prose .table-scroll th,.prose .table-scroll td{padding:10px 7px}
+  .experiment .prose h3~p{font-size:15px}
+  .evidence{padding:18px 13px;margin:22px -3px}
+  .evidence figcaption{font-size:16px;gap:8px}
+  .figure-options button{font-size:13px;padding:6px 9px}
+  .evidence .figure-note{margin-top:14px}
+}
+@media print{
+  html:has(.experiment){--ink:#191919;--paper:#fff;--muted:#4a4a4a;--line:#c8c8c8;--accent:#913821;--soft:#ecebe7;--positive:#266043;print-color-adjust:exact}
+  body:has(.experiment) :is(.mast,.footer,.contents,.back,.next,.fig-data,.by a,#downloads){display:none}
+  .reading.experiment{padding-top:0}
+  .experiment-body{display:block}
+  .experiment .prose{font-size:11pt}
+  .experiment :is(h2,h3){break-after:avoid}
+  .experiment :is(.evidence,.table-scroll){break-inside:avoid}
+  .prose .table-scroll table{font-size:9pt}
+  .table-scroll[data-wide]::before{display:none}
+}

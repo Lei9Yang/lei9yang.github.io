@@ -4,28 +4,35 @@ import {pathOf,slugOf,formatDate,type Lang} from '../data/site';
 import Icon from './Icon.astro';
 import Normalization from './Normalization.astro';
 import Alignment from './Alignment.astro';
+import ExperimentBody from './ExperimentBody.astro';
 import prs from '../data/pulls.json';
 import '../styles/article.css';
 interface Props {lang: Lang;notes:CollectionEntry<'notes'>[];article:CollectionEntry<'notes'>}
 const {lang,article,notes}=Astro.props;
-const {Content}=await render(article);
+const {Content,headings}=await render(article);
 const zh=lang==='zh';
 const data=article.data;
 const pr=prs.pulls.find(item=>item.number===data.pr);
 const next=notes[(notes.findIndex(item=>item.id===article.id)+1)%notes.length];
 const Demo = data.demo && {normalization: Normalization, alignment: Alignment}[data.demo];
 ---
-<article class="reading">
+<article class:list={['reading', {experiment:data.experiment}]}>
   <a class="back" href={pathOf(lang)}><Icon name="left" size={16}/>{zh?'全部手记':'All notes'}</a>
   <header>
-    <div class="note-meta"><span>{data.project}</span><i></i>{data.category}</div>
-    <h1>{zh ? data.title.split('，').map((part,index) => <>{index > 0 && <>，<wbr/></>}<span class:list={{clause:part.length<=10}}>{part}</span></>) : data.title}</h1>
-    <div class="by"><time datetime={data.date}>{formatDate(data.date)}</time>
-      {pr && <a href={'https://github.com/'+pr.repo+'/pull/'+pr.number} target="_blank" rel="noopener noreferrer"><Icon name="pr" size={15}/>PR #{pr.number}<Icon name="upRight" size={13}/></a>}
+    <div>
+      <div class="note-meta"><span>{data.project}</span><i></i>{data.category}</div>
+      <h1>{zh ? data.title.split('，').map((part,index) => <>{index > 0 && <>，<wbr/></>}<span class:list={{clause:part.length<=10}}>{part}</span></>) : data.title}</h1>
+      <div class="by"><time datetime={data.date}>{formatDate(data.date)}</time>
+        {data.experiment && <a href="#downloads"><Icon name="download" size={16}/>{zh?'文章与数据':'Article & data'}</a>}
+        {pr && <a href={'https://github.com/'+pr.repo+'/pull/'+pr.number} target="_blank" rel="noopener noreferrer"><Icon name="pr" size={15}/>PR #{pr.number}<Icon name="upRight" size={13}/></a>}
+      </div>
     </div>
+    {data.experiment && <img class="experiment-art" width="444" height="310" src={'/experiments/'+data.experiment+'/cover.svg'} alt="" />}
   </header>
   {Demo && <Demo {lang}/>}
-  <div class="prose"><Content /></div>
+  {data.experiment ?
+    <ExperimentBody {lang} {headings} group={data.experiment} slug={slugOf(article.id)}><Content /></ExperimentBody>
+    : <div class="prose"><Content /></div>}
   {notes.length>1 && <a class="next" href={pathOf(lang,slugOf(next.id))}>
     <span>{zh?'下一篇':'Next note'}</span><strong>{next.data.title}</strong><Icon name="right" size={22}/>
   </a>}

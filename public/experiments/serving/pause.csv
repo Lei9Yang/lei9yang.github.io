@@ -1,0 +1,17 @@
+run,shape,policy,rep,paused,resumed,dropped,copyMB
+a100,cluster,cheap,0,40,40,0,809.69728
+a100,cluster,votes,0,38,38,0,1242.07104
+a100,uniform,cheap,0,31,30,1,536.73984
+a100,uniform,votes,0,32,32,0,641.564672
+a100,uniform,votes,1,31,31,0,682.622976
+a100,uniform,cheap,1,27,26,1,483.753984
+a100,cluster,votes,1,40,40,0,1276.706816
+a100,cluster,cheap,1,38,38,0,777.814016
+pro,cluster,cheap,0,40,40,0,835.616768
+pro,cluster,votes,0,40,39,1,1171.53792
+pro,uniform,cheap,0,36,36,0,650.969088
+pro,uniform,votes,0,36,36,0,768.4096
+pro,uniform,votes,1,37,37,0,787.90656
+pro,uniform,cheap,1,33,33,0,590.6432
+pro,cluster,votes,1,40,40,0,1178.075136
+pro,cluster,cheap,1,39,39,0,817.954816

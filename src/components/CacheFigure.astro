@@ -1,0 +1,294 @@
+---
+import { rows } from '../data/experiments';
+
+type Lang = 'en' | 'zh';
+interface Props {
+  lang: Lang;
+  kind: 'history' | 'rank' | 'protection' | 'future';
+}
+const { lang, kind } = Astro.props;
+const t = (zh: string, en: string) => lang === 'zh' ? zh : en;
+const captions = {
+  history: ['01', t('两个缓存位置，三个请求', 'Two cache slots, three requests')],
+  rank: ['02', t('坚持用 LRU，多付多少代价？', 'What does sticking with LRU cost?')],
+  protection: ['03', t('回访时，LRU 已经保留了多少？', 'How much did LRU already retain?')],
+  future: ['04', t('预知未来，能减少多少未命中？', 'How many misses can lookahead prevent?')],
+};
+const [number, caption] = captions[kind];
+const data = kind === 'history' ? [] : rows('cache', kind);
+const pools = Array.from(new Set(data.map(r => r.pool_ki))).sort((a, b) => +a - +b);
+const poolLabel = t('每池容量 · Ki token', 'Pool size · Ki tokens');
+const initialPool = kind === 'protection' ? '256' : '512';
+const fmt = (v: string) => Number(v).toLocaleString('en-US');
+const pct = (v: string) => +v > 0 && +v < .005 ? '<0.01%' : Number(v).toFixed(2) + '%';
+const traces = Array.from(new Set(data.map(r => r.trace).filter(Boolean))).sort((a, b) =>
+  a === 'Chutes' ? 1 : b === 'Chutes' ? -1 : a.localeCompare(b, 'en', { numeric: true })
+);
+const footnotes = {
+  history: t('空框代表空位。页的排列顺序不表示淘汰优先级。', 'An outline marks an empty slot. Page order does not indicate eviction priority.'),
+  rank: t('点选任一格查看未命中 token 数。列为每池容量，单位 Ki token。FI 代表 FreeInference，MC 代表 Mooncake。', 'Select a cell for exact missed-token counts. Columns show pool size in Ki tokens. FI is FreeInference and MC is Mooncake.'),
+  protection: t('FreeInference 第 8、9 周，每页 16 token。净增量计入保护旧页时挤走其他页的代价。', 'FreeInference, weeks 8–9, with 16-token pages. The net change includes the cost of displacing other pages.'),
+  future: t('横轴统一为 0–30%，表示相对同容量 LRU 未命中 token 数的降幅。FreeInference 九周先合计再计算。', 'All bars use a 0–30% scale. Reductions are relative to tokens missed by LRU at the same capacity. FreeInference counts are pooled across nine weeks.'),
+};
+
+const histories = [
+  { id: 'keep', label: t('保留旧状态', 'Keep history'), states: [['AB', 'BC', 'CD', 'CD'], ['AB', 'AC', 'AD', 'AC']],
+    detail: t('A 的历史命中次数较多。LFU 为了留下 A，在读 D 时淘汰了 C。', 'A’s past hits keep it in the LFU cache. When D arrives, LFU evicts C.') },
+  { id: 'clear', label: t('清空后重跑', 'Start empty'), states: [['', 'C', 'CD', 'CD'], ['', 'C', 'CD', 'CD']],
+    detail: t('C 和 D 都能留下。LRU 的结果没有变化，LFU 最后一次也命中了 C。', 'Both C and D fit. LRU’s result stays the same, while LFU now hits on the final read of C.') },
+];
+const stages = [t('起点', 'Start'), t('读 C', 'Read C'), t('读 D', 'Read D'), t('再读 C', 'C again')];
+const policies = ['LRU', 'LFU', 'SLRU'];
+const source = (s: string, short = false) => {
+  if (s.startsWith('FreeInference-w')) return (short ? 'FI ' : 'FreeInference · ') + 'W' + s.split('-w')[1].padStart(2, '0');
+  if (s === 'Mooncake-Conversation') return short ? t('MC 对话', 'MC Chat') : 'Mooncake · Conversation';
+  if (s === 'Mooncake-ToolAgent') return short ? t('MC 工具', 'MC Tool') : 'Mooncake · ToolAgent';
+  return s;
+};
+const rankCells = kind === 'rank' ? traces.flatMap(trace => pools.map(pool => {
+  const row = data.find(r => r.trace === trace && r.pool_ki === pool)!;
+  const value = +row.lru_excess_pct;
+  const tie = row.best.includes('+');
+  const detail = value ? t(`LRU 多出 ${value.toFixed(4)}%`, `LRU missed ${value.toFixed(4)}% more`)
+    : tie ? t('LRU 并列最少', 'LRU tied for fewest misses') : t('LRU 单独最少', 'LRU had the fewest misses');
+  return {
+    trace, pool, value, tie, detail, name: source(trace) + ' · ' + fmt(pool) + ' Ki',
+    counts: policies.map(p => fmt(row[p.toLowerCase() + '_miss'])), best: row.best.split('+'),
+  };
+})) : [];
+const selected = rankCells.reduce((index, cell, i) => cell.value > rankCells[index].value ? i : index, 0);
+const initial = rankCells[selected];
+const horizons = [
+  ['look8', t('预知 8 条', 'Next 8'), 'var(--positive)'],
+  ['look128', t('预知 128 条', 'Next 128'), 'var(--purple)'],
+  ['far', t('预知全部', 'All future'), 'var(--accent)'],
+];
+---
+
+<figure class="evidence">
+  <figcaption><span>{number}</span>{caption}</figcaption>
+  <div class="cache-chart">
+    {kind === 'history' && (
+      <>
+        <div class="figure-options" role="group" aria-label={t('初始状态', 'Initial cache state')}>
+          {histories.map(({ id, label }) => <button type="button" data-pick={id} aria-pressed={id === 'keep' ? 'true' : 'false'}>{label}</button>)}
+        </div>
+        <div aria-live="polite" aria-atomic="true">
+          {histories.map(({ id, states, detail }) => (
+            <div data-panel={id} hidden={id !== 'keep'}>
+              <div class="cache-steps">
+                <span />{stages.map(stage => <span>{stage}</span>)}
+                {states.map((sequence, i) => (
+                  <>
+                    <strong>{policies[i]}</strong>
+                    {sequence.map((slots, j) => (
+                      <div class="slots">
+                        {Array.from(slots.padEnd(2, '_')).map(page => (
+                          <span data-page={page} aria-label={page === '_' ? t('空位', 'Empty slot') : undefined}>{page === '_' ? '' : page}</span>
+                        ))}
+                        {j === 3 && <b class:list={{ miss: !sequence[2].includes('C') }}>{sequence[2].includes('C') ? t('命中', 'Hit') : t('未命中', 'Miss')}</b>}
+                      </div>
+                    ))}
+                  </>
+                ))}
+              </div>
+              <div class="result-line">{detail}</div>
+            </div>
+          ))}
+        </div>
+      </>
+    )}
+
+    {kind === 'rank' && (
+      <>
+        <div class="keyline">
+          <span><b class="lowest">·</b>{t('LRU 最少', 'LRU wins')}</span>
+          <span><b class="tied">=</b>{t('并列最少', 'Tie')}</span>
+          <span><b class="excess">%</b>{t('LRU 多出', 'LRU excess')}</span>
+        </div>
+        <div class="heat" role="group" aria-label={t('按轨迹与容量查看未命中量', 'Missed tokens by trace and capacity')} data-columns={pools.length}>
+          <span>Ki</span>{pools.map(pool => <span>{pool}</span>)}
+          {rankCells.map(({ trace, pool, name, detail, counts, best, value, tie }, i) => (
+            <>
+              {pool === pools[0] && <span class="source-key">{source(trace, true)}</span>}
+              <button type="button" class={value ? 'excess' : tie ? 'tied' : 'lowest'}
+                style={value ? `--depth:${Math.min(38, 10 + 28 * value)}%` : undefined}
+                data-name={name} data-detail={detail} data-counts={counts.join('|')} data-best={best.join('|')}
+                tabindex={i === selected ? 0 : -1} aria-pressed={i === selected ? 'true' : 'false'} aria-label={name + ' · ' + detail}>
+                {value ? value.toFixed(2) : tie ? '=' : '·'}
+              </button>
+            </>
+          ))}
+        </div>
+        <div class="cell-result" aria-live="polite" aria-atomic="true">
+          <div class="spread"><strong data-cell-name>{initial.name}</strong><span data-cell-detail>{initial.detail}</span></div>
+          <div class="counts">
+            {policies.map((policy, i) => (
+              <div data-policy={policy} class:list={{ best: initial.best.includes(policy) }}>
+                <span>{policy}</span><strong>{initial.counts[i]}</strong>
+              </div>
+            ))}
+          </div>
+        </div>
+        <script is:inline>
+          (() => {
+            // Only one cell is in the tab order. Arrow keys explore the grid without 72 tab stops.
+            const root = document.currentScript.closest('.cache-chart');
+            const grid = root.querySelector('.heat');
+            const buttons = [...grid.querySelectorAll('button')];
+            const n = Number(grid.dataset.columns);
+            function show(button) {
+              const { name, detail, counts, best } = button.dataset;
+              const values = counts.split('|');
+              buttons.forEach(b => {
+                b.tabIndex = b === button ? 0 : -1;
+                b.setAttribute('aria-pressed', String(b === button));
+              });
+              root.querySelector('[data-cell-name]').textContent = name;
+              root.querySelector('[data-cell-detail]').textContent = detail;
+              root.querySelectorAll('[data-policy]').forEach((item, i) => {
+                item.classList.toggle('best', best.split('|').includes(item.dataset.policy));
+                item.querySelector('strong').textContent = values[i];
+              });
+            }
+            buttons.forEach((button, i) => {
+              button.addEventListener('click', () => show(button));
+              button.addEventListener('keydown', event => {
+                const moves = { ArrowDown: n, ArrowUp: -n, ArrowRight: 1, ArrowLeft: -1 };
+                if (!(event.key in moves)) return;
+                event.preventDefault();
+                const next = buttons[i + moves[event.key]];
+                if (next) { next.focus(); show(next); }
+              });
+            });
+          })();
+        </script>
+      </>
+    )}
+
+    {(kind === 'protection' || kind === 'future') && (
+      <div class="pool-control">
+        <span>{poolLabel}</span>
+        <div class="figure-options" role="group" aria-label={poolLabel}>
+          {pools.map(pool => <button type="button" data-pick={pool} aria-pressed={pool === initialPool ? 'true' : 'false'}>{pool}</button>)}
+        </div>
+      </div>
+    )}
+
+    {kind === 'protection' && (
+      <div aria-live="polite" aria-atomic="true">
+        {data.map(r => (
+          <div data-panel={r.pool_ki} hidden={r.pool_ki !== initialPool}>
+            <div class="spread opportunity"><span>{t('可额外匹配', 'Potential extra matches')}</span><strong>{fmt(r.potential)} {t('个 token', 'tokens')}</strong></div>
+            <div class="coverage">
+              <div style={`width:${r.lru_coverage_pct}%`}>{pct(r.lru_coverage_pct)}</div>
+            </div>
+            <div class="spread split">
+              <div><span>{t('LRU 已保留', 'Retained by LRU')}</span><strong>{fmt(r.lru_covered)}</strong></div>
+              <div><span>{t('尚可找回', 'Still recoverable')}</span><strong>{fmt(r.uncovered)}</strong></div>
+            </div>
+            <div class="protection-net">
+              <div class="spread">
+                <span>{t('保护旧页后，未命中量净变化', 'Net change in missed tokens')}</span>
+                <strong>{+r.net_added > 0 ? '+' : ''}{fmt(r.net_added)} ({+r.miss_change_pct > 0 ? '+' : ''}{pct(r.miss_change_pct)})</strong>
+              </div>
+              <span>{t(
+                `${r.better_requests} 条请求节省 ${fmt(r.saved)} 个 token，${r.worse_requests} 条请求多算 ${fmt(r.added)} 个。`,
+                `${r.better_requests} requests saved ${fmt(r.saved)} tokens. ${r.worse_requests} requests added ${fmt(r.added)} tokens.`
+              )}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+
+    {kind === 'future' && (
+      <div aria-live="polite">
+        {pools.map(pool => (
+          <div data-panel={pool} hidden={pool !== initialPool}>
+            {traces.map(trace => {
+              const row = data.find(r => r.pool_ki === pool && r.trace === trace)!;
+              return (
+                <div class="workload">
+                  <div class="spread"><strong>{source(trace)}</strong><span>{t('LRU 未命中率', 'LRU miss rate')} {pct(row.lru_miss_pct)}</span></div>
+                  {horizons.map(([key, label, color]) => {
+                    const value = row[key + '_reduction_pct'];
+                    return (
+                      <div class="horizon">
+                        <span>{label}</span>
+                        <div class="track"><i style={`width:${+value / 30 * 100}%;background:${color}`} /></div>
+                        <span>{pct(value)}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    )}
+    <div class="figure-note">{footnotes[kind]}</div>
+  </div>
+</figure>
+
+<style>
+  .cache-chart { container-type:inline-size; font:400 14px/1.5 var(--sans); letter-spacing:0; color:var(--ink); }
+  .cache-chart strong { font-weight:600; }
+  .spread,.pool-control,.keyline,.keyline span { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; }
+  .spread,.pool-control { justify-content:space-between; }
+  .pool-control { color:var(--muted); font-size:13px; gap:6px; margin-bottom:18px; }
+  .pool-control .figure-options { margin:0; }
+  .cache-steps { display:grid; grid-template-columns:3.5ch repeat(4,minmax(0,1fr)); gap:12px 2px; align-items:start;
+    text-align:center; margin:18px 0 10px; color:var(--muted); font-size:clamp(11px,3cqi,13px); }
+  .cache-steps strong { color:var(--ink); align-self:start; font:400 13px/clamp(21px,7cqi,34px) var(--mono); text-align:left; }
+  .slots { display:grid; grid-template-columns:repeat(2,clamp(21px,7cqi,34px)); gap:3px; justify-content:center; }
+  .slots span { display:grid; place-items:center; aspect-ratio:1; background:var(--soft); color:var(--ink);
+    font:400 clamp(13px,3cqi,16px)/1 var(--mono); border-radius:3px; }
+  .slots [data-page='_'] { background:none; border:1px dashed var(--rule); }
+  .slots [data-page='A'] { color:var(--accent); background:color-mix(in srgb,var(--accent) 12%,var(--paper)); }
+  .slots [data-page='C'] { background:var(--positive); color:var(--paper); }
+  .slots b { grid-column:1/-1; color:var(--positive); font-weight:600; }
+  .slots .miss { color:var(--accent); }
+  .result-line,.cell-result,.protection-net { border-top:1px solid var(--line); margin-top:14px; padding-top:13px; }
+  .keyline { color:var(--muted); font-size:13px; margin-bottom:12px; }
+  .keyline span { gap:6px; }
+  .keyline b { width:1.4em; text-align:center; border-radius:2px; font:400 13px/1.4 var(--mono); }
+  .heat { display:grid; grid-template-columns:clamp(52px,16cqi,90px) repeat(6,minmax(0,1fr)); gap:clamp(2px, .8cqi, 5px);
+    font:400 clamp(11px,2.7cqi,13px)/1.2 var(--mono); text-align:center; }
+  .heat span { align-self:center; color:var(--muted); }
+  .heat .source-key,.heat span:first-child { text-align:left; }
+  .heat button { min-height:28px; border-radius:3px; font-size:inherit; }
+  .lowest { background:color-mix(in srgb,var(--positive) 15%,var(--paper)); color:var(--positive); }
+  .tied { background:color-mix(in srgb,var(--purple) 22%,var(--paper)); color:var(--ink); }
+  .excess { background:color-mix(in srgb,var(--accent) var(--depth,28%),var(--paper)); color:var(--ink); }
+  .heat button[aria-pressed=true],.heat button:hover { box-shadow:inset 0 0 0 1.5px var(--ink); }
+  .heat button:focus-visible { outline-offset:1px; z-index:1; }
+  .cell-result .spread span,.workload .spread span,.protection-net>span { color:var(--muted); font-size:13px; }
+  .counts { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin-top:11px; }
+  .counts div,.split div { display:grid; gap:3px; font-size:13px; color:var(--muted); }
+  .counts .best,.counts .best strong,.split div:first-child strong { color:var(--positive); }
+  .counts strong,.split strong,.protection-net strong { font:400 clamp(13px,3.3cqi,16px)/1.45 var(--mono); color:var(--ink); }
+  .opportunity strong { font:400 15px/1.4 var(--mono); }
+  .coverage { background:var(--accent); margin:10px 0; border-radius:3px; overflow:hidden; }
+  .coverage div { background:var(--positive); padding:10px 13px; color:var(--paper); font:400 16px/1.5 var(--mono); }
+  .split div:last-child { text-align:right; }
+  .split div:last-child strong { color:var(--accent); }
+  .protection-net .spread { margin-bottom:5px; }
+  .workload + .workload { border-top:1px solid var(--line); margin-top:11px; padding-top:11px; }
+  .workload .spread { margin-bottom:6px; }
+  .horizon { display:grid; align-items:center; grid-template-columns:6.5em 1fr 7ch; gap:8px; font-size:13px; line-height:1.7; }
+  .horizon span:last-child { font:400 12px/1.35 var(--mono); text-align:right; }
+  .track { height:9px; background:var(--soft); }
+  .track i { display:block; height:100%; }
+  @container (max-width:445px) {
+    .pool-control .figure-options { width:100%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .keyline { gap:4px 10px; font-size:12px; }
+    .counts { grid-template-columns:1fr; }
+    .counts div { display:flex; justify-content:space-between; }
+    .horizon { grid-template-columns:5.7em 1fr 7ch; gap:5px; font-size:12px; }
+    .heat { gap:3px 2px; }
+    .heat span { letter-spacing:-.04em; }
+  }
+  @media (pointer:coarse) { .heat button { min-height:34px; } }
+</style>

@@ -1,0 +1,2 @@
+# Preserve the original bytes of the experiment data across checkouts.
+public/experiments/**/*.csv -text whitespace=cr-at-eol

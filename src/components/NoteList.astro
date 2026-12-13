@@ -11,7 +11,9 @@ const {lang,notes}=Astro.props;
   {notes.map(({id,data}) => (
     <li data-category={data.category}>
       <a class="note" href={pathOf(lang,slugOf(id))}>
-        <StudyPrint name={data.illustration ?? 'messages'}/>
+        {data.experiment
+          ? <img class="study-print experiment-art" src={'/experiments/'+data.experiment+'/cover.svg'} alt="" width="444" height="310" />
+          : <StudyPrint name={data.illustration ?? 'messages'}/>}
         <div class="note-copy">
           <div class="note-meta"><span>{data.project}</span><i></i>{data.category}</div>
           <h3>{data.title}</h3>

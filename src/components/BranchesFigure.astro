@@ -1,0 +1,253 @@
+---
+import { rows } from '../data/experiments';
+
+type Lang = 'en' | 'zh';
+interface Props {
+  lang: Lang;
+  kind: 'branches' | 'stalls' | 'sensitivity';
+}
+
+const { lang, kind } = Astro.props;
+const zh = lang === 'zh';
+const text = (chinese: string, english: string) => zh ? chinese : english;
+const meta = {
+  branches: {
+    number: '01',
+    title: text('一题八路，各算了多少？', 'How many tokens did each branch generate?'),
+    label: text('选择分支启动策略', 'Branch launch policy'),
+    active: 'all8',
+    options: [
+      ['full', text('八路全跑', 'Run all eight')],
+      ['all8', text('尽快发满', 'Fill all eight ASAP')],
+      ['elastic', text('优先五路', 'Five first')],
+    ],
+    note: text(
+      'PRO 5000 混合实验，MATH-500 · algebra/7620。右侧为实际生成量 / 完整长度，单位为 token。各行按分支编号排列，不代表同时启动。',
+      'PRO 5000 mixed workload, MATH-500 · algebra/7620. Numbers show tokens generated / full length. Branches are listed by ID and may start at different times.',
+    ),
+  },
+  stalls: {
+    number: '02',
+    title: text('四条聊天，同时等在一个调度步里', 'Four chat requests stalled in the same step'),
+    label: text('实验轮次', 'Experiment run'),
+    active: '0',
+    options: [['0', text('第一轮', 'First run')], ['1', text('逆序复测', 'Reverse-order repeat')]],
+    note: text(
+      '时间从整轮开始算起。每行的两个圆点是相邻 token 的交付时刻，色带是两者之间的停顿。',
+      'Times are relative to the start of the run. Dots mark consecutive token deliveries. The band spans the stall between them.',
+    ),
+  },
+  sensitivity: {
+    number: '03',
+    title: text('只改时限，谁的有效吞吐更高？', 'Which policy leads as the gap limit changes?'),
+    label: text('相邻 token 间隔上限（毫秒）', 'Maximum inter-token gap in milliseconds'),
+    active: '50',
+    options: ['20', '40', '50', '50.5', '55', '100'].map(gap => [gap, gap]),
+    note: text(
+      '首 token 时限为 100 毫秒，数学题须在 6.703 秒内答对。条形共用 0–8 个任务/秒的尺度，逐轮重新计分后取中位数。',
+      'The first-token budget is 100 ms. Math answers must be correct within 6.703 s. Both bars use a 0–8 tasks/s scale. Values are medians after rescoring each run.',
+    ),
+  },
+}[kind];
+
+const data = rows('serving', kind === 'branches' ? 'branches_7620' : kind);
+const percent = (value: number, limit: number) => (100 * value / limit) + '%';
+const policies = [
+  { id: 'elastic', label: text('原方案', 'Baseline') },
+  { id: 'gate', label: text('限预填充', 'Prefill cap') },
+];
+---
+
+<figure class="evidence serving" data-chart={kind}>
+  <figcaption><span>{meta.number}</span>{meta.title}</figcaption>
+  {kind === 'sensitivity' && <div class="unit">{text('出字间隔上限 · ms', 'Maximum gap · ms')}</div>}
+  <div class="figure-options" role="group" aria-label={meta.label}>
+    {meta.options.map(([id, label]) => (
+      <button type="button" data-pick={id} aria-pressed={id === meta.active ? 'true' : 'false'}>{label}</button>
+    ))}
+  </div>
+
+  {kind === 'branches' && (
+    <div class="legend">
+      <span><i class="done"></i>{text('完成', 'Completed')}</span>
+      <span><i class="cut"></i>{text('取消前已算', 'Before cancellation')}</span>
+      <span><i class="hatch"></i>{text('省下', 'Saved')}</span>
+    </div>
+  )}
+  <div class="panels" aria-live="polite" aria-atomic="true">
+    {kind === 'branches' && meta.options.map(([id]) => {
+      const branches = data.map(row => ({
+        number: row.branch,
+        full: Number(row.full),
+        used: Number(id === 'full' ? row.full : row[id + '_used']),
+        status: id === 'full' ? 'done' : row[id + '_status'],
+      }));
+      const max = Math.max(...branches.map(b => b.full));
+      const spent = branches.reduce((sum, b) => sum + b.used, 0);
+      const cut = branches.reduce((sum, b) => sum + (b.status === 'cut' ? b.used : 0), 0);
+      const saved = branches.reduce((sum, b) => sum + b.full - b.used, 0);
+      return (
+        <div data-panel={id} hidden={id !== meta.active}>
+          <div class="branch-list">
+            {branches.map(b => (
+              <div class="branch" role="img" aria-label={zh
+                ? '分支 ' + b.number + '，实际生成 ' + b.used + ' 个 token，完整长度 ' + b.full
+                : 'Branch ' + b.number + ', ' + b.used + ' of ' + b.full + ' tokens generated'}>
+                <span>{b.number.padStart(2, '0')}</span>
+                <div class="branch-track">
+                  <div class="hatch" style={{width: percent(b.full, max)}}>
+                    <i class={b.status} style={{width: percent(b.used, b.full)}}></i>
+                  </div>
+                </div>
+                <span><b>{b.used}</b> / {b.full}</span>
+              </div>
+            ))}
+          </div>
+          <dl class="totals">
+            <div><dt>{text('实际生成', 'Generated')}</dt><dd>{spent}</dd></div>
+            <div><dt>{text('取消前已算', 'Before cancellation')}</dt><dd>{cut}</dd></div>
+            <div><dt>{text('省下的 token', 'Saved')}</dt><dd>{saved}</dd></div>
+          </dl>
+        </div>
+      );
+    })}
+
+    {kind === 'stalls' && meta.options.map(([id]) => {
+      const traces = data.filter(r => r.rep === id);
+      const sample = traces[0];
+      const start = Math.min(...traces.map(r => Number(r.start_s)));
+      const end = Math.max(...traces.map(r => Number(r.end_s)));
+      return (
+        <div data-panel={id} hidden={id !== meta.active}>
+          <div class="stamp">
+            <span>Token {sample.after_token} → {sample.before_token}</span>
+            <b>{Number(sample.gap_ms).toFixed(3)} ms</b>
+          </div>
+          <div class="traces">
+            {traces.map(r => (
+              <div class="trace">
+                <span>{text('聊天', 'Chat')} {r.chat_id}</span>
+                <div>
+                  <i style={{
+                    left: percent(Number(r.start_s) - start, end - start),
+                    width: percent(Number(r.end_s) - Number(r.start_s), end - start)
+                  }}></i>
+                </div>
+              </div>
+            ))}
+            <div class="axis">
+              <span>{start.toFixed(6)} s</span>
+              <span>{end.toFixed(6)} s</span>
+            </div>
+          </div>
+        </div>
+      );
+    })}
+
+    {kind === 'sensitivity' && meta.options.map(([id]) => {
+      const rates = policies.map(policy => {
+        const r = data.find(r => r.gap_ms === id && r.policy === policy.id);
+        if (!r) throw new Error('Missing goodput at ' + id + ' ms for ' + policy.id);
+        return { ...policy, passed: Number(r.s_pass), rate: Number(r.rate_median) };
+      });
+      const delta = rates[1].rate - rates[0].rate;
+      const lead = rates[delta > 0 ? 1 : 0].label;
+      const margin = Math.abs(delta).toFixed(2);
+      return (
+        <div data-panel={id} hidden={id !== meta.active}>
+          <div class="goodput">
+            {rates.map(item => (
+              <div class="measure">
+                <div class="policy">
+                  <strong>{item.label}</strong>
+                  <span>{text('聊天达标', 'Chats on target')} {item.passed} / 40</span>
+                </div>
+                <div class="rate-track">
+                  <i class={item.id} style={{width: percent(item.rate, 8)}}></i>
+                </div>
+                <b>{item.rate.toFixed(2)}</b>
+              </div>
+            ))}
+          </div>
+          <div class="comparison">
+            <strong>{zh
+              ? id + ' ms 时，' + lead + '领先 ' + margin + ' 个任务/秒。'
+              : 'At ' + id + ' ms, the ' + lead.toLowerCase() + ' leads by ' + margin + ' tasks/s.'}</strong>
+            {text('两种方案每轮均按时答对 12 道数学题。', ' Both policies answered 12 problems correctly on time in each run.')}
+          </div>
+        </div>
+      );
+    })}
+  </div>
+  <div class="figure-note">{meta.note}</div>
+</figure>
+
+<style>
+  .serving {
+    container-type: inline-size;
+    --complete: var(--positive);
+    --stripe: color-mix(in srgb, var(--muted) 44%, var(--paper));
+  }
+  .panels,.legend,.unit {font:400 14px/1.5 var(--sans);letter-spacing:0}
+  .unit,.legend {color:var(--muted);font-size:13px}
+  .legend,.legend span,.stamp,.axis,.policy {display:flex;align-items:center}
+  .legend {gap:6px 20px;flex-wrap:wrap;margin:15px 0 10px}
+  .legend span {gap:7px}
+  .legend i {display:inline-block;width:17px;height:10px}
+  .done,.elastic {background:var(--complete)}
+  .cut,.gate {background:var(--accent)}
+  .hatch {background:repeating-linear-gradient(-45deg,var(--stripe) 0 1px,var(--soft) 1px 4px)}
+  .branch-list,.goodput,.traces {display:grid;gap:8px;margin:17px 0}
+  .branch,.trace,.measure {display:grid;align-items:center;gap:14px}
+  .branch {grid-template-columns:2ch 1fr 7ch;font:400 13px/1.4 var(--mono);color:var(--muted)}
+  .branch b {font-weight:500;color:var(--ink)}
+  .branch span:last-child {text-align:right;white-space:nowrap}
+  .branch-track,.branch-track .hatch {height:13px}
+  .branch-track i,.rate-track i {display:block;height:100%}
+  .totals {display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:5px;margin:0;padding:14px 0 0;border-top:1px solid var(--line)}
+  .totals div {display:flex;flex-direction:column;justify-content:space-between;gap:4px}
+  .totals dt,.policy span {font-size:13px;color:var(--muted);line-height:1.35}
+  .totals dd,.measure b,.stamp b {margin:0;font:400 20px/1.36 var(--mono);color:var(--ink)}
+  .totals div:last-child {text-align:right}
+  .totals div:nth-child(2) {text-align:center}
+  .stamp,.axis,.policy {justify-content:space-between;gap:7px;flex-wrap:wrap}
+  .stamp {margin-top:21px;font:400 14px/1.45 var(--mono)}
+  .stamp b {color:var(--accent)}
+  .traces {--label:65px;--gap:18px;gap:14px;position:relative;margin-right:6px}
+  .trace {grid-template-columns:var(--label) 1fr;gap:var(--gap)}
+  .trace span {white-space:nowrap}
+  .trace div {position:relative;height:10px}
+  .trace i {position:absolute;top:0;height:100%;background:color-mix(in srgb,var(--accent) 25%,var(--paper))}
+  .trace i::before,.trace i::after {content:'';position:absolute;width:10px;height:10px;top:0;background:var(--accent);border-radius:50%}
+  .trace i::before {left:-5px}
+  .trace i::after {right:-5px}
+  .axis {margin-left:calc(var(--label) + var(--gap));border-top:1px solid var(--line);padding-top:7px;font:400 12px/1.45 var(--mono);color:var(--muted)}
+  .goodput {gap:22px;margin:22px 0}
+  .measure {grid-template-columns:145px 1fr 48px;gap:18px}
+  .policy {display:grid;gap:3px}
+  .policy strong,.comparison strong {font-weight:600}
+  .rate-track {height:15px;background:var(--soft)}
+  .measure b {justify-self:end;font-size:18px}
+  .comparison {padding-top:13px;border-top:1px solid var(--line);text-wrap:pretty;line-height:1.65}
+  .comparison strong {color:var(--ink)}
+  @container (max-width:480px){
+    .unit + .figure-options {display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+    .unit + .figure-options button {padding-inline:1px;font-size:13px}
+    .legend {gap:6px 12px}
+    .legend,.totals dt,.policy span {font-size:12px}
+    .branch {gap:9px}
+    .totals dd,.stamp b {font-size:17px}
+    .stamp {font-size:13px}
+    .measure {grid-template-columns:1fr auto;gap:7px 12px}
+    .policy {display:flex;justify-content:flex-start;gap:3px 12px}
+    .rate-track {grid-column:1/-1;grid-row:2}
+    .traces {--label:54px;--gap:10px;font-size:13px}
+    .axis {font-size:11px}
+  }
+  @container (max-width:290px){
+    .policy {display:grid;gap:3px}
+    [data-chart=branches] .figure-options {display:grid;grid-template-columns:1fr 1.3fr .9fr}
+    [data-chart=branches] .figure-options button {padding:4px 2px;font-size:12px}
+    .totals dt {font-size:11.5px}
+  }
+</style>

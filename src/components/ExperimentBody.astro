@@ -1,0 +1,87 @@
+---
+import type {MarkdownHeading} from 'astro';
+import type {Lang} from '../data/site';
+import {tables} from '../data/experiments';
+import Icon from './Icon.astro';
+import '../styles/experiments.css';
+
+interface Props {lang:Lang; headings:MarkdownHeading[]; group:'cache'|'serving'; slug:string}
+const {lang,headings,group,slug}=Astro.props;
+const zh=lang==='zh';
+const contents=zh?'目录':'Contents';
+const files=tables(group);
+const path='/experiments/'+group+'/';
+---
+<div class="experiment-body">
+  <details class="contents" open>
+    <summary>{contents}</summary>
+    <nav aria-label={contents}>
+      {headings.filter(h=>h.depth===2 || h.depth===3).map(({text,slug,depth}, i)=>
+        <a href={'#'+slug}>
+          <span aria-hidden="true">{depth===2 ? String(i+1).padStart(2,'0') : '§'}</span>{text}
+        </a>)}
+      <a href="#downloads"><Icon name="download" size={15}/>{zh?'下载文章与数据':'Downloads'}</a>
+    </nav>
+  </details>
+  <div>
+    <div class="prose"><slot /></div>
+    <section id="downloads" aria-labelledby="downloads-title">
+      <h2 id="downloads-title">{zh?'文章与数据':'Article & data'}</h2>
+      <div class="download-links">
+        <a href={path+lang+'.md'} download={slug+'-'+lang+'.md'}>
+          <Icon name="download" size={16}/>{zh?'本文 Markdown':'Article Markdown'}
+        </a>
+        <a href="/experiments/inference-experiments.zip" download>
+          <Icon name="download" size={16}/>{zh?'两篇中文原稿和 12 份数据表（ZIP）':'Both Chinese originals and 12 CSVs (ZIP)'}
+        </a>
+      </div>
+      <details>
+        <summary>{zh?'单独下载本文的 '+files.length+' 份 CSV 和数据说明':'Individual files ('+files.length+' CSVs) and data notes'}</summary>
+        <ul>
+          {files.map(file=><li><a href={path+file} download>{file}</a></li>)}
+          <li><a href={path+'README.md'} download={group+'-README.md'}>{zh?'数据说明与来源':'Data notes and sources (Chinese)'}</a></li>
+        </ul>
+      </details>
+    </section>
+  </div>
+</div>
+<script is:inline>
+  (() => {
+    const contents = document.querySelector('.contents');
+    const desktop = matchMedia('(min-width: 1060px)');
+    const setMenu = () => contents.open = desktop.matches;
+    setMenu();
+    desktop.addEventListener('change', setMenu);
+    const links = Array.from(contents.querySelectorAll('nav a'));
+    const headings = links.map(a => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+    let active = -1;
+    function highlight() {
+      const atEnd = Math.ceil(window.scrollY + innerHeight) >= document.documentElement.scrollHeight;
+      const index = atEnd ? headings.length - 1 : headings.findLastIndex(h => h && h.getBoundingClientRect().top <= 125);
+      if (index === active) return;
+      links[active]?.removeAttribute('aria-current');
+      links[index]?.setAttribute('aria-current','location');
+      active = index;
+    }
+    highlight();
+    window.addEventListener('scroll', highlight, {passive: true});
+    const tableSizes = new ResizeObserver(entries => {
+      for (const {target} of entries) {
+        const wide = target.scrollWidth > target.clientWidth;
+        target.toggleAttribute('data-wide', wide);
+        target.tabIndex = wide ? 0 : -1;
+      }
+    });
+    document.querySelectorAll('.table-scroll').forEach(table => tableSizes.observe(table));
+    for (const figure of document.querySelectorAll('figure.evidence')) {
+      const buttons = figure.querySelectorAll('[data-pick]');
+      const panels = figure.querySelectorAll('[data-panel]');
+      for (const button of buttons) {
+        button.addEventListener('click', () => {
+          for (const b of buttons) b.setAttribute('aria-pressed', String(b===button));
+          for (const panel of panels) panel.hidden = panel.dataset.panel !== button.dataset.pick;
+        });
+      }
+    }
+  })();
+</script>

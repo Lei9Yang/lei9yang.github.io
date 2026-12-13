@@ -11,6 +11,7 @@ const notes = defineCollection({
     project: z.string(),
     category: z.string(),
     illustration: z.enum(['memory','pixels','messages']).optional(),
+    experiment: z.enum(['cache','serving']).optional(),
     demo: z.enum(['alignment','normalization']).optional(),
     pr: z.number().int().positive().optional(),
     order: z.number().default(100),
