@@ -45,7 +45,7 @@ Remove `draft: true` to include the post in the next build. Both the homepage an
 
 - Edit the profile and contact links in `src/data/site.ts`. The portrait lives in `public/images/portrait-library.jpg` and the banner in `src/assets/tabby.png`.
 - Edit shared colors, banner sizing, and typography in `src/styles/journal.css`. Adjust the square portrait crop and responsive layout in `src/styles/home.css`.
-- Add a paper in `src/data/research.ts` with a stable ID, title, venue, and bilingual status and summary. The ID doubles as a link target such as [#after-key-up](https://lei9yang.github.io/#after-key-up).
+- Add a paper in `src/data/research.ts` with a stable ID, title, venue, and bilingual status and summary. The ID doubles as a link target such as [#after-key-up](https://lei9yang.github.io/#after-key-up). For an illustrated card, save a 3:2 PNG in `src/assets/covers/<paper-id>.png` and supply English and Chinese descriptions in `coverAlt`. Research and Blog share the desktop and mobile cover sizes. Papers without artwork use the full row for text.
 - Add a contribution to `src/data/pulls.json` with its repository, number, translated titles, status, and event date. The date records the merge, closure, or opening day in China Standard Time (UTC+8). The site calculates the project and status filters from the entries and shows the seven most recent matches first.
 
 ## Inference experiments

@@ -46,9 +46,23 @@ The five illustrations share a ginger tabby and a printmaking style. Each was cr
 
 > A focused, playful editorial metaphor for encoding three chat messages into one vector. Three large rounded speech balloons stacked in a loose vertical dialogue, alternating left, right, left, in turquoise, pale ivory and warm salmon, each with just three simple dots in it. From each balloon a thin dark ink line curves to join the same single horizontal strip of colored square cells like one row of pixels to the right. A small ginger tabby seated at the lower right bats at the shared strip of cells. The balloons, the joining paths and the cell strip form one tight, balanced central group. Pale lilac paper background, indigo blue and soft coral. No literal writing, no punctuation or symbols except the plain dots inside each chat balloon.
 
-## Research illustration
+## Research cover
 
-The inline SVG in [Research.astro](src/components/Research.astro) pairs a released key with a sequence of camera frames.
+[After Key-Up](https://lei9yang.github.io/#after-key-up) · [Original PNG](src/assets/covers/after-key-up.png) · 1536 × 1024 px
+
+The cat has released the key. One fading dot sits inside the green target band, but the final cursor has already passed it. This illustrates the difference between reaching a target and staying there.
+
+Created with the built-in OpenAI image generator using the [memory alignment cover](src/assets/covers/alignment.png) as the visual reference. Both languages use the same image.
+
+**Generation prompt**
+
+> Use case: illustration-story. Edit the supplied memory-alignment blog illustration into a new companion cover for a research paper on control after a key release. The supplied image is the character and print-style reference as well as the edit target. Keep the exact same ginger tabby mascot with its cream muzzle and paws, expressive dark eye, orange stripes, the same confident imperfect deep navy contours, textured woodblock and gouache print on softly grainy paper, and the same charming flat shapes at close range. Preserve a full-bleed horizontal 3:2 composition. Completely replace the magnifier, dotted line, clamp and memory modules with a different scene.
+>
+> Draw ONE clear moment. On the left, the alert orange kitten in right-facing profile has just lifted one cream front paw OFF a chunky golden yellow keyboard key. Show a very clear strip of air between its raised paw and the top of the key. Two tiny upward flick marks suggest the release. Its other front paw rests naturally on the desk. The raised key has just one simple dark right-pointing arrow symbol on its top. The key sits in a tiny bank of two or three blank cream keys in the lower foreground. The cat is watching the screen intently.
+>
+> On the right, a large beautiful retro dark teal computer monitor with rounded corners, ink outlines, pale screen and a small low stand dominates the right 60 percent of the composition. On the screen the horizontal cursor has overshot a target even though the key is up. Make the diagram on the screen graphic, bold, and very legible. A pale virtual landscape with a sparse perspective tiled floor and distant soft blue mountains. Center of display: a single translucent mint-green VERTICAL target stripe with two dark jade edges. Across this stripe at mid-height, a perfectly level row of three progressively bolder faded peach circular afterimages followed by one big solid vermilion red circular cursor clearly to the RIGHT of the target stripe, with short horizontal speed streaks trailing to the left. The trail passes through the target. Only the very last dot is vivid red. The visual idea should be instantly readable at thumbnail size: paw up, dot still moving past its mark.
+>
+> Quiet pale mint seafoam background and deep teal desk, warm orange tabby and honey key, vermilion accent. Tactile ink, few broad shapes, thoughtful negative space. No writing, no letters or numerals, no labels, no interface chrome, no logo, watermarks, frames around the illustration or margins. No photorealism, no 3D rendering.
 
 ## Portrait and type
 

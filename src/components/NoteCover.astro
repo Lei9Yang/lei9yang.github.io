@@ -5,31 +5,33 @@ import StudyPrint from './StudyPrint.astro';
 
 interface Props {
   slug: string;
-  placement: 'home' | 'archive' | 'article';
+  placement: 'home' | 'archive' | 'article' | 'research';
+  alt?: string;
   illustration?: string;
   experiment?: string;
 }
-const {slug,placement,illustration='messages',experiment}=Astro.props;
-// Both translations share a slug. A new post can use a diagram until its artwork is ready.
+const {slug,placement,alt='',illustration='messages',experiment}=Astro.props;
+// Both languages use the same artwork, named by post slug or paper ID.
 const artwork=import.meta.glob<ImageMetadata>('../assets/covers/*.png',{eager:true,import:'default'});
 const source=artwork['../assets/covers/'+slug+'.png'];
 const resize=(width:number)=>getImage({src:source,width,format:'webp',quality:86});
-const widths={home:648,archive:360,article:864};
+const card=placement==='home'||placement==='research';
+const widths={home:648,research:648,archive:360,article:864};
 const image=source ? await resize(widths[placement]) : undefined;
-const thumbnail=image && placement==='home' ? await resize(360) : undefined;
+const thumbnail=image && card ? await resize(360) : undefined;
 const cover=image?.src ?? (experiment ? '/experiments/'+experiment+'/cover.svg' : undefined);
 const width=image?.attributes.width ?? 444;
 const height=image?.attributes.height ?? 310;
 ---
-{placement==='home' ? (
+{card ? (
   cover
-    ? <picture class="post-art">
+    ? <picture class={placement==='research'?'paper-art':'post-art'}>
         {thumbnail && <source media="(max-width: 600px)" srcset={thumbnail.src}/>}
-        <img src={cover} alt="" {width} {height} decoding="async"/>
+        <img src={cover} {alt} {width} {height} decoding="async"/>
       </picture>
-    : <div class="note-illustration"><StudyPrint name={illustration}/></div>
+    : placement==='home' && <div class="note-illustration"><StudyPrint name={illustration}/></div>
 ) : placement==='archive' ? (
   cover
-    ? <img class="study-print archive-cover" src={cover} alt="" {width} {height} decoding="async"/>
+    ? <img class="study-print archive-cover" src={cover} {alt} {width} {height} decoding="async"/>
     : <StudyPrint name={illustration}/>
-) : cover && <img class="article-cover" src={cover} alt="" {width} {height} decoding="async"/>}
+) : cover && <img class="article-cover" src={cover} {alt} {width} {height} decoding="async"/>}
