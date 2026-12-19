@@ -18,7 +18,8 @@ const isHome = section === 'home';
 const coverSrc = isHome ? (await getImage({src:tabby,format:'webp',quality:91})).src : '';
 const home = base(lang);
 const pageTitle = title ? title + ' · ' + profile.name : (zh?'LeiYang 的博客':'LeiYang’s Blog') + ' · ' + profile.masthead;
-const summary = description ?? profile.intro[lang] + ' ' + profile.focus[lang];
+const about = profile.about[lang];
+const summary = description ?? [about.greeting, about.role, profile.focus[lang]].join(zh?'':' ');
 const toggleText = zh ? '切换明暗主题' : 'Switch color theme';
 const label = (id:string) => id === 'home' ? (isHome ? '#home' : home) :
     id === 'notes' && !isHome ? home + 'notes/' : (isHome ? '#' : home+'#') + id;

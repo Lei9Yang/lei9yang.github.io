@@ -8,13 +8,25 @@ export const profile = {
   photo: '/images/portrait-library.jpg',
   masthead: 'Inference Notes',
   field: 'AI Infrastructure',
-  bio: {
-    zh:'华南师范大学计算机科学与技术专业研究生，目前在蔚来 Infra 团队实习。',
-    en:'a computer science graduate student at South China Normal University and an infrastructure intern at NIO.'
-  },
-  intro: {
-    zh: '我是华南师范大学的研究生，目前在 NIO Infra 团队实习。',
-    en: 'I’m a graduate student at South China Normal University and an infrastructure intern at NIO.'
+  about: {
+    en: {
+      greeting: 'Hey, I’m Yang!',
+      role: 'CS grad student at South China Normal University & AI infra intern at NIO.',
+      beforeProjects: 'I contribute to ',
+      afterProjects: ', helping LLMs run faster and GPUs work smarter.',
+      performance: 'A slowdown gets my attention. A speedup I can’t explain gets my whole afternoon.',
+      curiosity: 'Naturally curious, occasionally obsessed, always learning.',
+      coffee: 'I like my inference fast and my conversations long.'
+    },
+    zh: {
+      greeting: '嗨，我是 Yang！',
+      role: '华南师范大学计算机专业研究生，目前在蔚来 AI Infra 团队实习。',
+      beforeProjects: '活跃于 ',
+      afterProjects: ' 开源社区，让大模型跑得更快，让 GPU 干得更聪明。',
+      performance: '性能变慢了，我会去查。莫名其妙变快了，那我这一下午大概就搭进去了。',
+      curiosity: '天生好奇，偶尔上头，始终在学习。',
+      coffee: '推理要快，聊天可以慢慢来。'
+    }
   },
   focus: {
     zh: '我在这里记录大模型推理实验，也研究交互式世界模型中的 GPU 调度。',

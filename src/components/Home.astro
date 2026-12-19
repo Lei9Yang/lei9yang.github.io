@@ -9,6 +9,7 @@ import '../styles/home.css';
 interface Props {lang:Lang; notes:CollectionEntry<'notes'>[]}
 const {lang,notes}=Astro.props;
 const zh=lang==='zh';
+const about=profile.about[lang];
 const t=(cn:string,en:string)=>zh?cn:en;
 const date=(s:string, short=false)=>new Date(s+'T12:00:00Z').toLocaleDateString(zh?'zh-CN':'en-US',{timeZone:'UTC',month:'short',day:'numeric',year:short?undefined:'numeric'});
 const items=[...notes].sort((a,b)=>b.data.date.localeCompare(a.data.date));
@@ -44,10 +45,14 @@ const act=t('按项目筛选动态','Filter activity by project');
       <span class="copy-feedback" role="status"></span>
     </nav>
     <div class="about-info">
-      <p>{t('你好，我是 ','Hi, I’m ')}<strong>{profile.name}</strong>{t('，',', ')}{profile.bio[lang]}</p>
-      <p>{profile.focus[lang]}{t('我为 ',' I contribute to ')}{links.map(({type,value})=>type==='element'
+      <p class="greeting"><strong>{about.greeting}</strong>{zh?'':' '}<span aria-hidden="true">👋</span></p>
+      <p><span class="marker" aria-hidden="true">🎓</span> {about.role}</p>
+      <p><span class="marker" aria-hidden="true">🚀</span> {about.beforeProjects}<strong>{links.map(({type,value})=>type==='element'
         ? <a href="#open-source" data-show-project={value}>{value}</a>
-        : value==='和'?' 和 ':value)}{t(' 贡献代码。','.')}</p>
+        : value==='和'?' 和 ':value)}</strong>{about.afterProjects}</p>
+      <p><span class="marker" aria-hidden="true">🔍</span> {about.performance}</p>
+      <p><span class="marker" aria-hidden="true">🐈</span> {about.curiosity}</p>
+      <p><span class="marker" aria-hidden="true">☕</span> {about.coffee}</p>
     </div>
   </section>
 
