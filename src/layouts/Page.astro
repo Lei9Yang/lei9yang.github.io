@@ -1,7 +1,10 @@
 ---
 import {profile, nav, base, type Lang} from '../data/site';
 import Icon from '../components/Icon.astro';
+import {getImage} from 'astro:assets';
+import tabby from '../assets/tabby.png';
 import '../styles/base.css';
+import '../styles/journal.css';
 interface Props {
   lang:Lang;
   section:string;
@@ -12,8 +15,9 @@ interface Props {
 const {lang, section, title, description, alternate} = Astro.props;
 const zh = lang==='zh';
 const isHome = section === 'home';
+const coverSrc = isHome ? (await getImage({src:tabby,format:'webp',quality:91})).src : '';
 const home = base(lang);
-const pageTitle = title ? title + ' · ' + profile.name : profile.name + ' — ' + profile.masthead;
+const pageTitle = title ? title + ' · ' + profile.name : (zh?'LeiYang 的博客':'LeiYang’s Blog') + ' · ' + profile.masthead;
 const summary = description ?? profile.intro[lang] + ' ' + profile.focus[lang];
 const toggleText = zh ? '切换明暗主题' : 'Switch color theme';
 const label = (id:string) => id === 'home' ? (isHome ? '#home' : home) :
@@ -42,11 +46,29 @@ const label = (id:string) => id === 'home' ? (isHome ? '#home' : home) :
   </head>
   <body id="home">
     <a href="#main" class="skip">{zh?'跳至正文':'Skip to content'}</a>
+    {isHome ? (
+      <header class="cover">
+        <img class="cover-photo" src={coverSrc} alt="" fetchpriority="high"/>
+        <div class="cover-tools tools">
+          <a id="language" href={alternate} aria-label={zh?'Read in English':'切换到中文'} hreflang={zh?'en':'zh-CN'}>{zh?'EN':'中文'}</a>
+          <button id="theme" type="button" aria-label={toggleText} title={toggleText}><Icon name="sun" size={17}/><Icon name="moon" size={17}/></button>
+          <button type="button" id="menu" aria-expanded="false" aria-label={zh?'导航菜单':'Navigation menu'} aria-controls="nav"><Icon name="menu" size={18}/><Icon name="close" size={18}/></button>
+        </div>
+        <nav id="nav" aria-label={zh?'主导航':'Main navigation'}>
+          <a href="#about">{zh?'关于我':'About Me'}</a>
+          <a href="#research">{zh?'研究论文':'Research'}</a>
+          <a href="#notes">{zh?'博客':'Blog'}</a>
+          <a href={home+'notes/'}>{zh?'归档':'Archive'}</a>
+          <a href="#open-source">{zh?'开源动态':'Open Source Activity'}</a>
+          <a href={profile.github} target="_blank" rel="noopener noreferrer">GitHub <Icon name="upRight" size={13}/></a>
+        </nav>
+      </header>
+    ) : (
     <header class="mast">
       <div class="wrap mast-inner">
         <a class="wordmark" href={isHome?'#home':home} aria-label={profile.masthead}>
           <svg viewBox="0 0 36 36" width="32" height="32" fill="currentColor" aria-hidden="true"><path d="M18 1 35 10 18 19 1 10Z M1 14l17 9 17-9v4.5l-17 9-17-9Z M1 22l17 9 17-9v4.5l-17 9-17-9Z"/></svg>
-          <span>Inference <em>Notes</em></span>
+          <span>{zh?"LeiYang 的博客":"LeiYang’s Blog"}</span>
         </a>
         <nav id="nav" aria-label={zh?'主导航':'Main navigation'}>
           {nav.map(item => <a href={label(item.id)} data-section={item.id} aria-current={(isHome ? item.id==='home' : item.id==='notes')?'page':undefined}>{item[lang]}</a>)}
@@ -58,6 +80,7 @@ const label = (id:string) => id === 'home' ? (isHome ? '#home' : home) :
         </div>
       </div>
     </header>
+    )}
     <main id="main" class="wrap"><slot /></main>
     <footer class="wrap footer">
       <span>© {new Date().getFullYear()} {profile.name}</span>
@@ -67,7 +90,6 @@ const label = (id:string) => id === 'home' ? (isHome ? '#home' : home) :
     <script is:inline>
       (() => {
         const root=document.documentElement;
-        const home=root.dataset.page==='home';
         const theme=document.querySelector('#theme');
         function syncTheme(){theme.setAttribute('aria-pressed',String(root.dataset.theme==='dark'))}
         syncTheme();
@@ -87,28 +109,12 @@ const label = (id:string) => id === 'home' ? (isHome ? '#home' : home) :
         document.addEventListener('keydown',e=>{
           if(e.key==='Escape' && nav.classList.contains('expanded')){setMenu(false);menu.focus()}
         });
-        if(!home) return;
-        const links=[...nav.querySelectorAll('a')];
-        const lang=document.querySelector('#language'), alt=lang.getAttribute('href');
-        function active(){
-          let id='home';
-          for(const el of links){
-            const section=document.getElementById(el.dataset.section);
-            if(section && section.getBoundingClientRect().top < 140) id=el.dataset.section;
-          }
-          if(innerHeight + scrollY > document.body.scrollHeight-6) {
-            const openSource = document.getElementById('open-source');
-            id = location.hash === '#open-source' && openSource?.getBoundingClientRect().top >= 90 ? 'open-source' : 'about';
-          }
-          for(const el of links){
-            if(el.dataset.section===id) el.setAttribute('aria-current','location');
-            else el.removeAttribute('aria-current');
-          }
-          lang.setAttribute('href',alt+(id==='home'?'':'#'+id));
+        if(root.dataset.page==='home'){
+          const language=document.querySelector('#language'), alternate=language.getAttribute('href');
+          const sync=()=>language.setAttribute('href',alternate+location.hash);
+          sync();
+          window.addEventListener('hashchange',sync);
         }
-        active();
-        window.addEventListener('scroll',active,{passive:true});
-        window.addEventListener('hashchange',active);
       })();
     </script>
   </body>

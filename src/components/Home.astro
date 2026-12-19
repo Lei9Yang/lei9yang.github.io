@@ -1,95 +1,289 @@
 ---
 import type {CollectionEntry} from 'astro:content';
-import {profile, pathOf, formatDate, projectName, type Lang} from '../data/site';
+import {profile, pathOf, slugOf, projects, projectName, type Lang} from '../data/site';
 import Icon from './Icon.astro';
-import NoteList from './NoteList.astro';
+import Research from './Research.astro';
+import NoteCover from './NoteCover.astro';
 import prs from '../data/pulls.json';
 import '../styles/home.css';
 interface Props {lang:Lang; notes:CollectionEntry<'notes'>[]}
 const {lang,notes}=Astro.props;
 const zh=lang==='zh';
-const copy=zh?'复制邮箱地址':'Copy email address';
+const t=(cn:string,en:string)=>zh?cn:en;
+const date=(s:string, short=false)=>new Date(s+'T12:00:00Z').toLocaleDateString(zh?'zh-CN':'en-US',{timeZone:'UTC',month:'short',day:'numeric',year:short?undefined:'numeric'});
+const items=[...notes].sort((a,b)=>b.data.date.localeCompare(a.data.date));
+const categories=Array.from(new Set(items.map(note=>note.data.category)));
+const activities=[...prs.pulls].sort((a,b)=>b.date.localeCompare(a.date));
+const statusText:Record<string,string>={all:t('全部','All'),merged:t('已合并','Merged'),open:t('进行中','Open'),closed:t('已关闭','Closed')};
+const states=['all', ...new Set(activities.map(pr=>pr.status))];
+const active=new Set(activities.map(pr=>pr.repo));
+const repos=[...new Set([...Object.keys(projects),...active])].filter(repo=>active.has(repo)).map(projectName);
+const links=new Intl.ListFormat(lang,{type:'conjunction'}).formatToParts(repos);
+const copy=t('复制邮箱地址','Copy email address');
+const search=t('搜索文章','Search posts');
+const sort=t('切换日期排序','Reverse date order');
+const view=t('切换列表和卡片','Toggle list and card view');
+const filter=t('按主题筛选','Filter by topic');
+const socials=t('联系方式','Contact');
+const act=t('按项目筛选动态','Filter activity by project');
 ---
-<section class="intro" aria-labelledby="byline">
-  <div class="bio">
-    <p class="kicker"><span></span>{profile.field}</p>
-    <h1 id="byline">{profile.name}<em>.</em></h1>
-    <div class="lede">
-      <p>{profile.intro[lang]}</p>
-      <p>{profile.focus[lang]}</p>
-    </div>
-    <div class="contacts">
-      <a class="gh" href={profile.github} target="_blank" rel="noopener noreferrer"><Icon name="github" size={20}/>GitHub<Icon name="upRight" size={14}/></a>
-      <div class="mail-group">
-        <a class="mail" href={'mailto:'+profile.email}><Icon name="mail" size={19}/>{profile.email}</a>
-        <button class="copy" data-email={profile.email} title={copy} aria-label={copy}>
-          <Icon name="copy" size={16}/><Icon name="check" size={16}/>
-        </button>
-        <span class="copy-feedback" role="status"></span>
-      </div>
-    </div>
-  </div>
-  <figure class="portrait">
-    <div class="picture">
-      <div class="portrait-crop">
-        <img src={profile.photo} alt={zh?profile.name+' 的河畔照片':profile.name+' by the river'} width="512" height="512" fetchpriority="high"/>
-      </div>
-    </div>
-  </figure>
-</section>
-
-<section id="notes" class="band" aria-labelledby="notes-heading">
-  <div class="section-top">
-    <h2 id="notes-heading">{zh?'推理系统手记':'Inference notes'}</h2>
-    <a class="more" href={pathOf(lang)}>{zh?'全部手记':'All notes'}<Icon name="right" size={17}/></a>
-  </div>
-  <NoteList {lang} notes={notes.slice(0,3)} />
-</section>
-
-<section id="open-source" class="band" aria-labelledby="oss-heading">
-  <div class="section-top">
-    <h2 id="oss-heading">{zh?'开源贡献':'Open source'}</h2>
-    <span class="asof">{zh?'状态更新于':'As of'} {formatDate(prs.asOf)}</span>
-  </div>
-  <div class="pulls">
-    {prs.pulls.map(pr => (
-      <a class="pull" href={'https://github.com/'+pr.repo+'/pull/'+pr.number} target="_blank" rel="noopener noreferrer">
-        <span class="repo">{projectName(pr.repo)} <small>#{pr.number}</small></span>
-        <span class="change">{pr.title[lang]}</span>
-        <span data-status={pr.status}><Icon name="pr" size={15}/>{pr.status}</span><Icon name="upRight" size={17}/>
+<div class="blog-rows">
+  <section id="about" class="me" aria-labelledby="about-heading">
+    <figure class="portrait">
+      <a href={profile.photo} target="_blank" rel="noopener" title={t('查看完整照片','View full portrait')}>
+        <img src={profile.photo} width="1025" height="1534" alt={t('LeiYang 身穿学位服在图书馆前的照片','LeiYang in a graduation gown outside the library')}/>
       </a>
-    ))}
-  </div>
-</section>
+    </figure>
+    <h1 id="about-heading">{t('关于我','About Me')}</h1>
+    <nav class="connect" aria-label={socials}>
+      <a href={profile.github} target="_blank" rel="noopener noreferrer"><Icon name="github" size={17}/>GitHub<Icon name="upRight" size={13}/></a>
+      <div class="contact-mail">
+        <a class="mail" href={'mailto:'+profile.email} title={profile.email}><Icon name="mail" size={17}/>{t('邮箱','Email')}</a>
+        <button class="copy" data-email={profile.email} aria-label={copy} title={copy}><Icon name="copy" size={15}/><Icon name="check" size={15}/></button>
+      </div>
+      <span class="copy-feedback" role="status"></span>
+    </nav>
+    <div class="about-info">
+      <p>{t('你好，我是 ','Hi, I’m ')}<strong>{profile.name}</strong>{t('，',', ')}{profile.bio[lang]}</p>
+      <p>{profile.focus[lang]}{t('我为 ',' I contribute to ')}{links.map(({type,value})=>type==='element'
+        ? <a href="#open-source" data-show-project={value}>{value}</a>
+        : value==='和'?' 和 ':value)}{t(' 贡献代码。','.')}</p>
+    </div>
+  </section>
 
-<section id="about" class="band" aria-labelledby="exp-heading">
-  <div class="section-top"><h2 id="exp-heading">{zh?'当前经历':'Experience'}</h2></div>
-  <ul class="experience">
-    {profile.roles.map(role=><li><h3>{role.name[lang]}</h3><p>{role.role[lang]}</p></li>)}
-  </ul>
-</section>
+  <Research {lang}/>
 
+  <details id="notes" class="feed fold" open>
+    <summary>
+      <h2 id="feed-title">{t('博客','Blog')}<span class="count">{items.length}</span><Icon name="chevron" size={20}/></h2>
+    </summary>
+    <div class="feed-top">
+      <a class="announcement" href="/experiments/inference-experiments.zip" download>
+        <span aria-hidden="true">📢</span>
+        <span>{t('下载两篇推理实验笔记和 12 份数据表','2 studies in Chinese and 12 CSVs (ZIP)')}</span>
+        <Icon name="download" size={16}/>
+      </a>
+      <div class="actions">
+        <button type="button" id="filter-posts" aria-expanded="false" aria-controls="topics" aria-label={filter} title={filter}><Icon name="filter"/></button>
+        <button type="button" id="sort-posts" aria-pressed="false" aria-label={sort} title={sort}><Icon name="sort"/></button>
+        <button type="button" id="find-post" aria-expanded="false" aria-controls="finding" aria-label={search} title={search}><Icon name="search"/></button>
+        <button type="button" id="view-posts" aria-pressed="false" aria-label={view} title={view}><Icon name="list"/><Icon name="cards"/></button>
+        <a href={pathOf(lang)} class="archive-btn">{t('归档','Archive')}<Icon name="upRight" size={14}/></a>
+      </div>
+    </div>
+    <div id="topics" hidden>
+      {[ '',...categories].map(category=><button type="button" data-topic={category} aria-pressed={category===''?'true':'false'}>{category||t('全部','All')}</button>)}
+    </div>
+    <div id="finding" hidden>
+      <label class="query-bar">
+        <Icon name="search" size={17}/>
+        <input type="search" id="query" aria-label={search} placeholder={t('搜索标题、主题或摘要','Search by title, topic, or summary')} autocomplete="off" />
+      </label>
+    </div>
+    <p role="status" class="feed-feedback"></p>
+    <ul class="entries">
+      {items.map(({data,id})=>(
+        <li data-category={data.category} data-search={[slugOf(id),data.project,data.pr].join(' ')}>
+          <a class:list={['post',{featured:data.experiment}]} href={pathOf(lang,slugOf(id))}>
+            <NoteCover placement="home" slug={slugOf(id)} illustration={data.illustration} experiment={data.experiment}/>
+            <div class="post-text">
+              <h3>{data.title}</h3>
+              <p>{data.summary}</p>
+              <div class="entry-info">
+                <span>{data.category}</span><time datetime={data.date}>{date(data.date)}</time>
+                <Icon name="right" size={17}/>
+              </div>
+            </div>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <div class="empty-posts" hidden>
+      <p>{t('没有找到相关文章。','No matching posts.')}</p>
+      <button type="button">{t('清除筛选','Clear filters')}</button>
+    </div>
+    <a class="read-more" href={pathOf(lang)}>{t('文章归档','Browse the archive')}<Icon name="right" size={16}/></a>
+  </details>
+
+  <details id="open-source" class="stream fold" open>
+    <summary>
+      <h2 id="oss-heading">{t('开源动态','Open Source Activity')}<span class="count">{activities.length}</span><Icon name="chevron" size={20}/></h2>
+    </summary>
+    <div class="stream-panel">
+      <div class="stream-top">
+        <div class="pr-states" role="group" aria-label={t('按状态筛选','Filter by status')} hidden>
+          {states.map(state=>(
+            <button type="button" data-state={state} aria-pressed={state==='all'?'true':'false'}>
+              {statusText[state]} <span>{activities.filter(pr=>state==='all'||pr.status===state).length}</span>
+            </button>
+          ))}
+        </div>
+        <p class="asof">{t('更新于 ','Updated ')}{date(prs.asOf)}</p>
+        <button type="button" aria-controls="repositories" aria-expanded="false" title={act} aria-label={act} id="tune"><Icon name="tune" size={17}/></button>
+      </div>
+      <div id="repositories" hidden>
+        {['',...repos].map(name=>
+          <button type="button" data-repo={name} aria-pressed={name===''?'true':'false'}>{name||t('全部','All')}</button>)}
+      </div>
+      <ul class="activity-list" id="pr-list">
+        {activities.map(pr=>(
+          <li data-project={projectName(pr.repo)} data-pr-state={pr.status}>
+            <a class="pull" href={'https://github.com/'+pr.repo+'/pull/'+pr.number} target="_blank" rel="noopener noreferrer">
+              <div class="event">
+                <span data-status={pr.status}><Icon name={pr.status==='merged'?'merged':'pr'} size={18}/></span>
+                <div class="event-project"><strong>{projectName(pr.repo)}</strong><time datetime={pr.date}>{date(pr.date,true)}</time></div>
+              </div>
+              <h3>{pr.title[lang]}</h3>
+              <p>{statusText[pr.status]} <span>#{pr.number}</span><Icon name="upRight" size={13}/></p>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p class="pr-feedback" role="status"></p>
+      <button type="button" class="pr-expand" hidden aria-controls="pr-list" aria-expanded="false">
+        <span></span><Icon name="chevron" size={16}/>
+      </button>
+    </div>
+  </details>
+</div>
+<a href="#home" class="return-top" aria-label={t('回到顶部','Back to top')} title={t('回到顶部','Back to top')}><Icon name="up" size={18}/></a>
 <script is:inline>
-  (() => {
-    const copy=document.querySelector('.copy');
-    const feedback=document.querySelector('.copy-feedback');
-    let timer;
-    copy.addEventListener('click',async()=>{
-      const zh=document.documentElement.lang.startsWith('zh');
-      try {
-        await navigator.clipboard.writeText(copy.dataset.email);
-        copy.classList.add('copied');
-        feedback.textContent=zh?'已复制':'Copied';
-      } catch {
-        const selection=getSelection();
-        const range=document.createRange();
-        range.selectNodeContents(document.querySelector('.mail'));
-        selection.removeAllRanges();
-        selection.addRange(range);
-        feedback.textContent=zh?'已选中，请手动复制':'Selected. Copy to clipboard.';
-      }
-      clearTimeout(timer);
-      timer=setTimeout(()=>{copy.classList.remove('copied');feedback.textContent=''},2400);
-    });
-  })();
+ (() => {
+   const find=q=>document.querySelector(q);
+   const each=q=>Array.from(document.querySelectorAll(q));
+   const zh=document.documentElement.lang.startsWith('zh');
+   const feed=find('#notes'), list=find('.entries'), entries=each('.entries li');
+   const input=find('#query'), empty=find('.empty-posts'), sort=find('#sort-posts'), view=find('#view-posts');
+   const setPressed=(button,on)=>button.setAttribute('aria-pressed',String(on));
+   // A direct link to a section or one of its entries overrides the saved state.
+   for (const section of each('.blog-rows details.fold')) {
+     const hash='#'+section.id;
+     const key='inference.home.'+section.id;
+     const targeted=()=>location.hash===hash || !!(location.hash && section.contains(document.getElementById(location.hash.slice(1))));
+     try { section.open=targeted() || sessionStorage.getItem(key)!=='closed' } catch {}
+     section.addEventListener('toggle',()=>{
+       try { sessionStorage.setItem(key,section.open?'open':'closed') } catch {}
+       if(!section.open && targeted()){
+         try {
+           history.replaceState(history.state,'',location.href.split('#')[0]);
+           find('#language').hash='';
+         } catch {}
+       }
+     });
+     const reveal=()=>{section.open=true};
+     each('a[href="'+hash+'"]').forEach(link=>link.addEventListener('click',reveal));
+     window.addEventListener('hashchange',()=>{if(targeted())reveal()});
+   }
+   let topic='',ascending=false;
+   function render(){
+     const query=input.value.toLowerCase().trim();
+     let count=0;
+     for(const row of entries){
+       const text=row.textContent+' '+row.dataset.search;
+       row.hidden=!!(topic && topic!==row.dataset.category)||!text.toLowerCase().includes(query);
+       if (!row.hidden) count++;
+     }
+     empty.hidden=count!==0;
+     find('.feed-feedback').textContent=(topic || query || ascending)
+       ? [topic, zh?count+' 篇':count+(count===1?' post':' posts'), ascending?(zh?'最早优先':'Oldest first'):''].filter(Boolean).join(' · ') : '';
+     each('[data-topic]').forEach(b=>setPressed(b,b.dataset.topic===topic));
+     find('#filter-posts').classList.toggle('filtered',!!topic);
+   }
+   function toggle(button,expand){
+     const target=document.getElementById(button.getAttribute('aria-controls'));
+     target.hidden=!expand;
+     button.setAttribute('aria-expanded',String(expand));
+     if(target.id==='finding'){
+       if(expand)input.focus();
+       else {input.value='';render()}
+     }
+   }
+   each('.actions button[aria-controls], #tune').forEach(btn=>btn.addEventListener('click',()=>toggle(btn,btn.getAttribute('aria-expanded')!=='true')));
+   each('[data-topic]').forEach(btn=>btn.addEventListener('click',()=>{topic=btn.dataset.topic;render()}));
+   const states=each('[data-state]'), repos=each('[data-repo]'), rows=each('.activity-list li');
+   const more=find('.pr-expand'), limit=7;
+   let project='',status='all',expanded=false;
+   function showActivity(){
+     const matches=rows.filter(row=>!project||row.dataset.project===project);
+     if(!matches.some(row=>row.dataset.prState===status))status='all';
+     for(const btn of states){
+       const count=matches.filter(row=>btn.dataset.state==='all'||row.dataset.prState===btn.dataset.state).length;
+       btn.querySelector('span').textContent=count;
+       btn.disabled=count===0;
+       setPressed(btn,btn.dataset.state===status);
+     }
+     for(const btn of repos)setPressed(btn,btn.dataset.repo===project);
+     const filtered=matches.filter(row=>status==='all'||row.dataset.prState===status);
+     const visible=new Set(expanded?filtered:filtered.slice(0,limit));
+     for(const row of rows)row.hidden=!visible.has(row);
+     find('#tune').classList.toggle('filtered',!!project);
+     more.hidden=filtered.length<=limit;
+     more.setAttribute('aria-expanded',String(expanded));
+     more.querySelector('span').textContent=expanded?(zh?'收起列表':'Show fewer')
+       :(zh?'查看全部 '+filtered.length+' 个 PR':'Show all '+filtered.length+' pull requests');
+     find('.pr-feedback').textContent=zh?'显示 '+visible.size+' 条，共 '+filtered.length+' 条'
+       :'Showing '+visible.size+' of '+filtered.length+' pull requests';
+   }
+   for(const btn of repos)btn.addEventListener('click',()=>{
+     project=btn.dataset.repo;expanded=false;showActivity();
+   });
+   for(const btn of states)btn.addEventListener('click',()=>{
+     status=btn.dataset.state;expanded=false;showActivity();
+   });
+   more.addEventListener('click',()=>{
+     expanded=!expanded;
+     showActivity();
+     if(expanded)each('.activity-list li:not([hidden]) a')[limit]?.focus({preventScroll:true});
+     else find('#open-source').scrollIntoView({block:'start'});
+   });
+   showActivity();
+   find('.pr-states').hidden=false;
+   find('#nav a[href="#open-source"]').addEventListener('click',()=>{
+     project='';status='all';expanded=false;showActivity();
+   });
+   each('[data-show-project]').forEach(link=>link.addEventListener('click',()=>{
+     const button=each('[data-repo]').find(b=>b.dataset.repo===link.dataset.showProject);
+     if(button){
+       status='all';
+       toggle(find('#tune'),true);
+       button.click();
+     }
+   }));
+   input.addEventListener('input',render);
+   input.addEventListener('keydown',e=>{
+     if(e.key==='Escape'){e.preventDefault();toggle(find('#find-post'),false);find('#find-post').focus()}
+   });
+   sort.addEventListener('click',()=>{
+     ascending=!ascending;
+     setPressed(sort,ascending);
+     list.append(...(ascending?[...entries].reverse():entries));
+     render();
+   });
+   view.addEventListener('click',()=>setPressed(view,feed.classList.toggle('compact')));
+   empty.querySelector('button').addEventListener('click',()=>{
+     input.value='';topic='';render();
+     if(!find('#finding').hidden)input.focus();else find('#filter-posts').focus();
+   });
+   const copy=find('.copy'), feedback=find('.copy-feedback');
+   let timer;
+   copy.addEventListener('click',async()=>{
+     try {
+       await navigator.clipboard.writeText(copy.dataset.email);
+       copy.classList.add('copied');
+       feedback.textContent=zh?'已复制':'Copied';
+     } catch {
+       feedback.textContent=copy.dataset.email;
+       const range=document.createRange();
+       range.selectNodeContents(feedback);
+       window.getSelection().removeAllRanges();
+       window.getSelection().addRange(range);
+     }
+     clearTimeout(timer);
+     timer=setTimeout(()=>{copy.classList.remove('copied');feedback.textContent=''},3600);
+   });
+   const topLink=find('.return-top');
+   const sync=()=>topLink.classList.toggle('ready',scrollY>340);
+   sync();
+   window.addEventListener('scroll',sync,{passive:true});
+ })();
 </script>

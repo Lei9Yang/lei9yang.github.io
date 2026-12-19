@@ -1,8 +1,12 @@
-# LeiYang · Inference Notes
+# LeiYang’s Blog
 
-[English](https://lei9yang.github.io/) · [中文](https://lei9yang.github.io/zh/)
+[English](https://lei9yang.github.io/) · [中文](https://lei9yang.github.io/zh/) · [Images and credits](ASSETS.md)
 
-Technical notes on LLM inference, multimodal serving in vLLM, and CUDA kernels in SGLang. The site includes interactive examples of address alignment and image normalization.
+The site works offline after a build. Keep the entire `dist` directory together to include all article pages, charts, fonts, and downloads. External links need an internet connection.
+
+About Me contains the portrait, biography, and contact links. Click the portrait to open the full photo. The three sections below it, Research, Blog, and Open Source Activity, start open. Click a heading or focus it and press Enter or Space to toggle it. The site remembers each choice for the current tab. Direct links open the target section. The project names in About Me open a filtered list of contributions.
+
+Closing a section keeps its current search and filters. Each post gets its own row with the cover on the left. On phones the summary wraps below the cover and headline. Compact view hides the covers and summaries.
 
 ## Local development
 
@@ -31,12 +35,18 @@ draft: true
 ---
 ```
 
-Remove `draft: true` to publish. The archive is ordered by date. The homepage shows three notes sorted by ascending `order` (default 100), then by descending date.
+Remove `draft: true` to include the post in the next build. Both the homepage and archive show posts newest first. Use a smaller `order` (default 100) to prioritize a post when dates match. Topic filters are generated from the posts.
 
-- Choose `memory`, `pixels`, or `messages` for the illustration.
+- Save a landscape illustration as `src/assets/covers/<slug>.png` using the post filename without its extension. Both languages use the same image. [NoteCover.astro](src/components/NoteCover.astro) generates 360 px thumbnails for mobile and the archive, 648 px homepage covers, and 864 px article covers in WebP format. Choose `memory`, `pixels`, or `messages` for the fallback diagram.
 - Set the optional `demo` field to `alignment` or `normalization`. MDX also supports importing a custom Astro component.
 - Use the optional numeric `pr` field to link a note to a pull request in `src/data/pulls.json`.
-- Edit the profile, links, and experience in `src/data/site.ts`. Theme and typography live in `src/styles/base.css`.
+
+## Updating the homepage
+
+- Edit the profile and contact links in `src/data/site.ts`. The portrait lives in `public/images/portrait-library.jpg` and the banner in `src/assets/tabby.png`.
+- Edit shared colors, banner sizing, and typography in `src/styles/journal.css`. Adjust the square portrait crop and responsive layout in `src/styles/home.css`.
+- Add a paper in `src/data/research.ts` with a stable ID, title, venue, and bilingual status and summary. The ID doubles as a link target such as [#after-key-up](https://lei9yang.github.io/#after-key-up).
+- Add a contribution to `src/data/pulls.json` with its repository, number, translated titles, status, and event date. The date records the merge, closure, or opening day in China Standard Time (UTC+8). The site calculates the project and status filters from the entries and shows the seven most recent matches first.
 
 ## Inference experiments
 

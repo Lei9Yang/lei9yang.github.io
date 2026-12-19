@@ -31,7 +31,7 @@ const placeholder=zh?'搜索标题、项目或摘要':'Search notes';
     function update() {
       const query = search.value.trim().toLowerCase();
       for(const node of filters) node.setAttribute('aria-pressed',String(node.dataset.filter===category));
-      for(const row of rows) row.hidden=!!((category && row.dataset.category!==category) || !row.textContent.toLowerCase().includes(query));
+      for(const row of rows) row.hidden=!!((category && row.dataset.category!==category) || !(row.textContent+' '+row.dataset.search).toLowerCase().includes(query));
       empty.hidden=rows.some(row=>!row.hidden);
     }
     filters.forEach(b=>b.addEventListener('click',()=>{category=b.dataset.filter;update()}));

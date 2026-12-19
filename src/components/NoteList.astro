@@ -1,7 +1,7 @@
 ---
 import type {CollectionEntry} from 'astro:content';
 import {pathOf,slugOf,formatDate, type Lang} from '../data/site';
-import StudyPrint from './StudyPrint.astro';
+import NoteCover from './NoteCover.astro';
 import Icon from './Icon.astro';
 import '../styles/notes.css';
 interface Props {lang:Lang;notes:CollectionEntry<'notes'>[]}
@@ -9,11 +9,9 @@ const {lang,notes}=Astro.props;
 ---
 <ul class="notelist">
   {notes.map(({id,data}) => (
-    <li data-category={data.category}>
+    <li data-category={data.category} data-search={[slugOf(id),data.project,data.pr].join(' ')}>
       <a class="note" href={pathOf(lang,slugOf(id))}>
-        {data.experiment
-          ? <img class="study-print experiment-art" src={'/experiments/'+data.experiment+'/cover.svg'} alt="" width="444" height="310" />
-          : <StudyPrint name={data.illustration ?? 'messages'}/>}
+        <NoteCover placement="archive" slug={slugOf(id)} illustration={data.illustration} experiment={data.experiment}/>
         <div class="note-copy">
           <div class="note-meta"><span>{data.project}</span><i></i>{data.category}</div>
           <h3>{data.title}</h3>

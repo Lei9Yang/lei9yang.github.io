@@ -1,55 +1,214 @@
 {
-  "asOf": "2026-12-13",
+  "asOf": "2026-12-20",
   "pulls": [
     {
       "repo": "vllm-project/vllm",
-      "number": 73852,
-      "status": "open",
+      "number": 75613,
+      "status": "merged",
       "title": {
-        "zh": "为 Skywork-R1V 增加 GPU 图像归一化",
-        "en": "Normalize Skywork-R1V image tiles on the GPU"
+        "en": "Avoid a GPU sync when recording early-exit draft counts",
+        "zh": "记录推测解码提前退出时的草稿长度，避免额外的 GPU 同步"
       },
-      "group": "vision"
+      "group": "decoding",
+      "date": "2026-12-19"
     },
     {
       "repo": "vllm-project/vllm",
-      "number": 73383,
+      "number": 75595,
       "status": "open",
       "title": {
-        "zh": "为 Step-VL 系列接入 GPU 图像归一化",
-        "en": "Enable GPU image normalization across the Step-VL family"
+        "en": "Enable draft early exit for Gemma 4 multi-token prediction",
+        "zh": "让 Gemma 4 的多 Token 预测支持提前结束草稿生成"
       },
-      "group": "vision"
+      "group": "decoding",
+      "date": "2026-12-18"
+    },
+    {
+      "repo": "vllm-project/vllm",
+      "number": 74241,
+      "status": "merged",
+      "title": {
+        "en": "Size the DeepGEMM workspace for the Triton fallback path",
+        "zh": "按 Triton 回退路径的实际需求分配 DeepGEMM 工作空间"
+      },
+      "group": "moe",
+      "date": "2026-12-17"
+    },
+    {
+      "repo": "vllm-project/vllm",
+      "number": 75220,
+      "status": "open",
+      "title": {
+        "en": "Apply router weights only once in CUTLASS NVFP4 MoE",
+        "zh": "修复 CUTLASS NVFP4 MoE 重复应用路由权重的问题"
+      },
+      "group": "moe",
+      "date": "2026-12-17"
+    },
+    {
+      "repo": "vllm-project/vllm",
+      "number": 74040,
+      "status": "merged",
+      "title": {
+        "en": "Tune Mixtral FP8 MoE kernels on the RTX PRO 5000 Blackwell",
+        "zh": "在 RTX PRO 5000 Blackwell 上调优 Mixtral 的 FP8 MoE 算子"
+      },
+      "group": "moe",
+      "date": "2026-12-17"
+    },
+    {
+      "repo": "vllm-project/vllm",
+      "number": 75168,
+      "status": "merged",
+      "title": {
+        "en": "Enable routed expert capture in the default capacity test",
+        "zh": "在默认容量测试中启用路由专家信息采集"
+      },
+      "group": "moe",
+      "date": "2026-12-17"
+    },
+    {
+      "repo": "verl-project/verl",
+      "number": 9327,
+      "status": "open",
+      "title": {
+        "en": "Prevent duplicate worker health checks",
+        "zh": "避免重复启动工作进程的存活监测线程"
+      },
+      "group": "workers",
+      "date": "2026-12-17"
     },
     {
       "repo": "vllm-project/vllm",
       "number": 73308,
+      "status": "merged",
+      "title": {
+        "en": "Move ERNIE-4.5-VL image and video normalization to the GPU",
+        "zh": "将 ERNIE-4.5-VL 的图像与视频归一化移至 GPU"
+      },
+      "group": "vision",
+      "date": "2026-12-17"
+    },
+    {
+      "repo": "vllm-project/vllm",
+      "number": 74975,
       "status": "open",
       "title": {
-        "zh": "将 ERNIE-4.5-VL 的图像与视频归一化移至 GPU",
-        "en": "Move ERNIE-4.5-VL image and video normalization to the GPU"
+        "en": "Add CUDA Graph support for the Nemotron-Parse vision encoder",
+        "zh": "让 Nemotron-Parse 视觉编码器支持 CUDA Graph"
       },
-      "group": "vision"
+      "group": "vision",
+      "date": "2026-12-16"
+    },
+    {
+      "repo": "vllm-project/vllm",
+      "number": 73383,
+      "status": "merged",
+      "title": {
+        "en": "Enable GPU image normalization across the Step-VL family",
+        "zh": "为 Step-VL 系列接入 GPU 图像归一化"
+      },
+      "group": "vision",
+      "date": "2026-12-16"
+    },
+    {
+      "repo": "vllm-project/vllm",
+      "number": 74883,
+      "status": "open",
+      "title": {
+        "en": "Add CUDA Graph support for the Qwen2-Audio encoder",
+        "zh": "让 Qwen2-Audio 音频编码器支持 CUDA Graph"
+      },
+      "group": "audio",
+      "date": "2026-12-16"
+    },
+    {
+      "repo": "vllm-project/vllm",
+      "number": 73852,
+      "status": "merged",
+      "title": {
+        "en": "Normalize Skywork-R1V image tiles on the GPU",
+        "zh": "为 Skywork-R1V 增加 GPU 图像归一化"
+      },
+      "group": "vision",
+      "date": "2026-12-15"
+    },
+    {
+      "repo": "verl-project/verl",
+      "number": 9225,
+      "status": "open",
+      "title": {
+        "en": "Align optional agent loop fields across worker shards",
+        "zh": "对齐不同工作进程分片中的智能体可选字段"
+      },
+      "group": "rollout",
+      "date": "2026-12-14"
+    },
+    {
+      "repo": "verl-project/verl",
+      "number": 9217,
+      "status": "open",
+      "title": {
+        "en": "Expose SGLang prefix cache hit counts in rollout outputs",
+        "zh": "在采样结果中保留 SGLang 前缀缓存命中的 Token 数"
+      },
+      "group": "rollout",
+      "date": "2026-12-13"
+    },
+    {
+      "repo": "verl-project/verl",
+      "number": 9216,
+      "status": "open",
+      "title": {
+        "en": "Refund reserved tokens when a reward request is cancelled",
+        "zh": "奖励请求取消时归还限流器中预留的令牌"
+      },
+      "group": "reward",
+      "date": "2026-12-13"
+    },
+    {
+      "repo": "sgl-project/sglang",
+      "number": 57647,
+      "status": "open",
+      "title": {
+        "en": "Validate MLA FP8 output buffers and skip empty inputs",
+        "zh": "校验 MLA FP8 输出缓冲区并跳过空输入"
+      },
+      "group": "kernel",
+      "date": "2026-12-13"
+    },
+    {
+      "repo": "sgl-project/sglang",
+      "number": 57638,
+      "status": "open",
+      "title": {
+        "en": "Support non-power-of-two head sizes in MLA FP8 KV packing",
+        "zh": "放宽 MLA FP8 KV 打包算子对注意力头维度的限制，支持非 2 的幂次"
+      },
+      "group": "kernel",
+      "date": "2026-12-13"
     },
     {
       "repo": "sgl-project/sglang",
       "number": 57040,
       "status": "open",
       "title": {
-        "zh": "处理 CUDA 算子空批次，检查 16 字节指针对齐",
-        "en": "Guard CUDA kernels against empty batches and misaligned pointers"
+        "en": "Guard CUDA kernels against empty batches and misaligned pointers",
+        "zh": "处理 CUDA 算子空批次，检查 16 字节指针对齐"
       },
-      "group": "kernel"
+      "group": "kernel",
+      "date": "2026-12-10"
     },
     {
       "repo": "vllm-project/vllm",
       "number": 72674,
       "status": "open",
       "title": {
-        "zh": "修正 Embeddings 接口对单个多轮对话的误判",
-        "en": "Preserve a single multi-turn chat in the embeddings API"
+        "en": "Preserve a single multi-turn chat in the embeddings API",
+        "zh": "修正 Embeddings 接口对单个多轮对话的误判"
       },
-      "group": "serving"
+      "group": "serving",
+      "date": "2026-12-08"
     }
   ]
 }

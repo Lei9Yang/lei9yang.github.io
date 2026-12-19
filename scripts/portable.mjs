@@ -20,7 +20,8 @@ for(const page of pages){
     dependencies.add(dest);
     return before+relative(folder,dest).replaceAll('\\','/')+suffix+after;
   }
-  const output=html.replace(/((?:href|src|poster)=")(\/(?!\/)[^"]*)(")/g,rewrite)
+  // Each picture source uses a single URL selected by a media query.
+  const output=html.replace(/((?:href|src|srcset|poster)=")(\/(?!\/)[^"]*)(")/g,rewrite)
     .replace(/(url\(["']?)(\/(?!\/)[^'")]+)(['"]?\))/g,rewrite);
   for (const dep of dependencies) if(!(await stat(dep)).isFile())throw new Error('Missing asset '+dep+' from '+page);
   await writeFile(path,output);

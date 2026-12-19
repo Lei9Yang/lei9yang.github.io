@@ -1,0 +1,35 @@
+---
+import {getImage} from 'astro:assets';
+import type {ImageMetadata} from 'astro';
+import StudyPrint from './StudyPrint.astro';
+
+interface Props {
+  slug: string;
+  placement: 'home' | 'archive' | 'article';
+  illustration?: string;
+  experiment?: string;
+}
+const {slug,placement,illustration='messages',experiment}=Astro.props;
+// Both translations share a slug. A new post can use a diagram until its artwork is ready.
+const artwork=import.meta.glob<ImageMetadata>('../assets/covers/*.png',{eager:true,import:'default'});
+const source=artwork['../assets/covers/'+slug+'.png'];
+const resize=(width:number)=>getImage({src:source,width,format:'webp',quality:86});
+const widths={home:648,archive:360,article:864};
+const image=source ? await resize(widths[placement]) : undefined;
+const thumbnail=image && placement==='home' ? await resize(360) : undefined;
+const cover=image?.src ?? (experiment ? '/experiments/'+experiment+'/cover.svg' : undefined);
+const width=image?.attributes.width ?? 444;
+const height=image?.attributes.height ?? 310;
+---
+{placement==='home' ? (
+  cover
+    ? <picture class="post-art">
+        {thumbnail && <source media="(max-width: 600px)" srcset={thumbnail.src}/>}
+        <img src={cover} alt="" {width} {height} decoding="async"/>
+      </picture>
+    : <div class="note-illustration"><StudyPrint name={illustration}/></div>
+) : placement==='archive' ? (
+  cover
+    ? <img class="study-print archive-cover" src={cover} alt="" {width} {height} decoding="async"/>
+    : <StudyPrint name={illustration}/>
+) : cover && <img class="article-cover" src={cover} alt="" {width} {height} decoding="async"/>}

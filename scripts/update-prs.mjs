@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 
 const snapshot = new URL('../src/data/pulls.json', import.meta.url);
 const data = JSON.parse(await readFile(snapshot, 'utf8'));
+const localDay = date => new Date(date).toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
 
 async function getStatus({ repo, number }) {
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !Number.isSafeInteger(number) || number < 1) {
@@ -17,15 +18,19 @@ async function getStatus({ repo, number }) {
   });
   if (!response.ok) throw new Error(`${repo}#${number}: HTTP ${response.status}`);
   const pr = await response.json();
-  if (pr.number !== number || !['open', 'closed'].includes(pr.state) || typeof pr.merged !== 'boolean') {
+  if (pr.number !== number || pr.user?.login !== 'Lei9Yang' || pr.base?.repo?.full_name !== repo ||
+      !['open', 'closed'].includes(pr.state) || typeof pr.merged !== 'boolean') {
     throw new Error(`Unexpected response for ${repo}#${number}`);
   }
-  return pr.merged ? 'merged' : pr.state;
+  const event = pr.merged_at || pr.closed_at || pr.created_at;
+  if (!Number.isFinite(Date.parse(event))) throw new Error(`Missing event date for ${repo}#${number}`);
+  return {status: pr.merged ? 'merged' : pr.state, date: localDay(event)};
 }
 
 // Commit all statuses together, keeping the previous snapshot on any error.
-for (const pull of data.pulls) pull.status = await getStatus(pull);
-data.asOf = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
+for (const pull of data.pulls) Object.assign(pull, await getStatus(pull));
+data.pulls.sort((a,b)=>b.date.localeCompare(a.date));
+data.asOf = localDay(Date.now());
 const temp = new URL(`pulls-${randomUUID()}.tmp`, snapshot);
 try {
   await writeFile(temp, JSON.stringify(data, null, 2) + '\n', { flag: 'wx' });

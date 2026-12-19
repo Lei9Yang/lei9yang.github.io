@@ -2,6 +2,7 @@
 import {render,type CollectionEntry} from 'astro:content';
 import {pathOf,slugOf,formatDate,type Lang} from '../data/site';
 import Icon from './Icon.astro';
+import NoteCover from './NoteCover.astro';
 import Normalization from './Normalization.astro';
 import Alignment from './Alignment.astro';
 import ExperimentBody from './ExperimentBody.astro';
@@ -27,7 +28,7 @@ const Demo = data.demo && {normalization: Normalization, alignment: Alignment}[d
         {pr && <a href={'https://github.com/'+pr.repo+'/pull/'+pr.number} target="_blank" rel="noopener noreferrer"><Icon name="pr" size={15}/>PR #{pr.number}<Icon name="upRight" size={13}/></a>}
       </div>
     </div>
-    {data.experiment && <img class="experiment-art" width="444" height="310" src={'/experiments/'+data.experiment+'/cover.svg'} alt="" />}
+    <NoteCover placement="article" slug={slugOf(article.id)} experiment={data.experiment}/>
   </header>
   {Demo && <Demo {lang}/>}
   {data.experiment ?

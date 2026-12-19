@@ -79,7 +79,7 @@
 }
 @media(max-width:610px){
   .reading.experiment header{display:block;padding:18px 0 26px}
-  .experiment header img{display:none}
+  .experiment header img{width:min(100%,420px);margin-top:22px}
   .experiment h1{font-size:clamp(25px,7.4vw,34px)}
   :lang(en) .experiment h1{font-size:clamp(32px,9.5vw,40px);margin-top:18px}
   .experiment .by{gap:14px}
