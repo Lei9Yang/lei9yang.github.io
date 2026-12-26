@@ -38,6 +38,7 @@ const act=t('按项目筛选动态','Filter activity by project');
     <h1 id="about-heading">{t('关于我','About Me')}</h1>
     <nav class="connect" aria-label={socials}>
       <a href={profile.github} target="_blank" rel="noopener noreferrer"><Icon name="github" size={17}/>GitHub<Icon name="upRight" size={13}/></a>
+      <a href={profile.zhihu} target="_blank" rel="me noopener noreferrer"><Icon name="zhihu" size={17}/>{t('知乎','Zhihu')}<Icon name="upRight" size={13}/></a>
       <div class="contact-mail">
         <a class="mail" href={'mailto:'+profile.email} title={profile.email}><Icon name="mail" size={17}/>{t('邮箱','Email')}</a>
         <button class="copy" data-email={profile.email} aria-label={copy} title={copy}><Icon name="copy" size={15}/><Icon name="check" size={15}/></button>

@@ -5,6 +5,7 @@ export const profile = {
   name: 'LeiYang',
   email: 'semilist15@gmail.com',
   github: 'https://github.com/Lei9Yang',
+  zhihu: 'https://www.zhihu.com/people/ig-leiyang',
   photo: '/images/portrait-library.jpg',
   masthead: 'Inference Notes',
   field: 'AI Infrastructure',

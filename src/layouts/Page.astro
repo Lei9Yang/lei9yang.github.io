@@ -62,6 +62,7 @@ const label = (id:string) => id === 'home' ? (isHome ? '#home' : home) :
           <a href={home+'notes/'}>{zh?'归档':'Archive'}</a>
           <a href="#open-source">{zh?'开源动态':'Open Source Activity'}</a>
           <a href={profile.github} target="_blank" rel="noopener noreferrer">GitHub <Icon name="upRight" size={13}/></a>
+          <a href={profile.zhihu} target="_blank" rel="me noopener noreferrer">{zh?'知乎':'Zhihu'} <Icon name="upRight" size={13}/></a>
         </nav>
       </header>
     ) : (

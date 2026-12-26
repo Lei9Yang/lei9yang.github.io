@@ -28,6 +28,7 @@
 .connect{align-self:end;position:relative;gap:10px;font-size:14px}
 .connect>a,.contact-mail{background:var(--paper);border-radius:8px;box-shadow:0 1px 2px #1739540b}
 .connect a{min-height:38px;gap:8px;font-weight:550;padding-inline:13px}
+.connect .icon-zhihu{background:currentColor;stroke:var(--paper);stroke-width:2.2;padding:2px;border-radius:4px}
 .contact-mail a{padding-right:10px}
 .connect button{justify-content:center;width:34px;height:38px;position:relative}
 .connect button::before{content:'';position:absolute;left:0;border-left:1px solid var(--line);height:16px}
@@ -146,6 +147,7 @@
 @media(max-width:975px){
   .me{grid-template-columns:128px minmax(0,1fr) auto;column-gap:20px}
   .connect a,.connect button{min-height:34px;height:34px}
+  .connect a{padding-inline:9px;gap:6px}
   .feed-top{gap:10px}
   .actions{gap:3px}
   .actions .archive-btn{font-size:13px;padding:9px}
@@ -162,13 +164,12 @@
   .me{grid-template-columns:82px minmax(0,1fr);padding:19px;gap:5px 17px}
   .me h1{font-size:26px}
   .about-info{grid-column:1/-1;margin-top:10px;font-size:14.5px}
-  .connect{align-self:start;gap:15px;font-size:13px}
+  .connect{align-self:start;flex-wrap:wrap;gap:0 15px;font-size:13px}
   .connect>a,.contact-mail{background:none;box-shadow:none}
   .connect a{padding:0;min-height:30px;height:auto;gap:6px}
   .connect button{height:30px;width:29px;min-height:0}
   .connect button::before{display:none}
   .contact-mail{gap:5px}
-  .copy-feedback{left:0;right:auto}
   .fold summary h2{min-height:64px;gap:10px;font-size:22px}
   .fold[open]{padding-bottom:20px}
   .count{font-size:13px;min-width:25px;padding:3px 7px}
@@ -220,17 +221,21 @@
   .event [data-status]{width:28px;height:28px}
 
 }
+@media(max-width:470px){
+  .me .icon-upRight{display:none}
+  .connect{column-gap:10px}
+  .connect a{font-size:12.5px;gap:5px}
+  .contact-mail{gap:0}
+}
 @media(max-width:390px){
   .me{padding:14px;column-gap:12px;grid-template-columns:65px minmax(0,1fr)}
-  .connect{gap:10px}
-  .connect a{font-size:12.5px;gap:5px}
   .about-info{font-size:14px}
-  .me .icon-upRight{display:none}
   .fold summary h2{font-size:20px;gap:8px}
   .fold summary .icon-chevron{padding:5px}
 }
 @media(max-width:365px){
   .me{grid-template-columns:59px minmax(0,1fr);column-gap:10px}
+  .connect a .icon{display:none}
   .actions{gap:5px}
   .actions button{width:32px}
   .post,.paper-entry{padding:12px;gap:10px}
